@@ -164,6 +164,12 @@
       hi: 'प्रोटोटाइप। यह PDF कुछ जमा नहीं करता। आवेदन आधिकारिक साइट पर ही कीजिए।'
     },
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
+    repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
+    voiceFail: {
+      en: 'The voice could not speak just now. The text is on the screen. Tap Repeat to hear it again.',
+      te: 'ఇప్పుడు వాయిస్ మాట్లాడలేకపోయింది. అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. మళ్ళీ వినడానికి "మళ్ళీ వినండి" నొక్కండి.',
+      hi: 'अभी आवाज़ नहीं चल पाई। लिखा हुआ स्क्रीन पर है। फिर से सुनने के लिए "फिर से सुनिए" दबाइए।'
+    },
     nameQ: {
       en: 'What is your first name? Type it below or speak it.',
       te: 'మీ మొదటి పేరు ఏంటి? కింద టైప్ చేయండి లేదా మాట్లాడండి.',

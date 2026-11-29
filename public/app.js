@@ -34,7 +34,7 @@
     lang: 'en', counts: { te: 0, hi: 0, en: 0 },
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
-    copied: false, ttsWarned: false
+    copied: false, ttsWarned: false, lastSpeech: null, voiceFailShown: false
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -64,42 +64,72 @@
     return voices.find((v) => v.lang.replace('_', '-') === code) ||
       voices.find((v) => v.lang.toLowerCase().startsWith(code.slice(0, 2))) || null;
   }
+  // Speaks a list of {text, lang} items in order. Each item is split into short pieces.
+  // The voice engine sometimes drops a piece, so a piece that does not start (or fails) is tried once more,
+  // and if it still fails the screen says so. The text always stays on screen.
   function speakItems(items, onDone) {
     if (!SYN) { if (onDone) onDone(); return; }
     const gen = ++speakGen;
-    SYN.cancel();
+    state.lastSpeech = items;                              // for the Repeat button
+    try { SYN.cancel(); SYN.resume(); } catch (e) { /* not supported: speaking just stays off */ }
     const chunks = [];
     items.forEach((it) => L.splitChunks(it.text).forEach((c) => chunks.push({ text: c, lang: it.lang || state.lang })));
     if (!chunks.length) { if (onDone) onDone(); return; }
     state.speaking = true; setMic();
-    let i = 0;
+    let i = 0, broken = false;
     const next = () => {
-      if (gen !== speakGen) return;                 // interrupted or replaced
-      if (i >= chunks.length) {
+      if (gen !== speakGen) return;                        // interrupted or replaced
+      if (broken || i >= chunks.length) {                  // a voice that failed stops the rest: listening resumes soon
         state.speaking = false; setMic();
         if (onDone) onDone();
         return;
       }
-      const c = chunks[i++];
-      const code = BCP[c.lang] || BCP.en;
-      const u = new SpeechSynthesisUtterance(c.text);
-      u.lang = code; u.rate = 0.9;
-      const v = pickVoice(code);
-      if (v) u.voice = v;
-      else if (SYN.getVoices().length && !state.ttsWarned) {
-        state.ttsWarned = true;
-        state.note = { kind: 'warn', text: t('noTts') };
-        render();
-      }
-      let done = false;
-      let guard = null;
-      const finish = () => { if (done) return; done = true; clearTimeout(guard); next(); };
-      guard = setTimeout(finish, 15000 + c.text.length * 120);   // never get stuck if an end event is missed
-      u.onend = finish;
-      u.onerror = finish;
-      SYN.speak(u);
+      speakChunk(chunks[i++], 0, gen, (ok) => { if (!ok) broken = true; next(); });
     };
-    next();
+    setTimeout(next, 120);                                 // Chrome can drop a line spoken right after cancel()
+  }
+  function speakChunk(c, attempt, gen, done) {
+    if (gen !== speakGen) return;
+    const code = BCP[c.lang] || BCP.en;
+    const u = new SpeechSynthesisUtterance(c.text);
+    u.lang = code; u.rate = 0.9;
+    const v = pickVoice(code);
+    if (v) u.voice = v;
+    else if (SYN.getVoices().length && !state.ttsWarned) {
+      state.ttsWarned = true;
+      state.note = { kind: 'warn', text: t('noTts') };
+      render();
+    }
+    let started = false, finished = false, timer = null;
+    const finish = (ok) => {
+      if (finished) return;
+      finished = true; clearTimeout(timer);
+      if (gen !== speakGen) return;
+      if (!ok && attempt < 1) return setTimeout(() => speakChunk(c, attempt + 1, gen, done), 400);
+      if (!ok) showVoiceFail();
+      done(ok);
+    };
+    // not started within 3 seconds: stop it and try again once
+    timer = setTimeout(() => { try { SYN.cancel(); } catch (e) { /* ignore */ } finish(false); }, 3000);
+    u.onstart = () => {
+      started = true; clearTimeout(timer);
+      timer = setTimeout(() => finish(true), 15000 + c.text.length * 120);   // never stuck if the end event is missed
+    };
+    u.onend = () => finish(true);
+    u.onerror = (e) => {
+      if (e && (e.error === 'interrupted' || e.error === 'canceled')) return finish(true);   // our own stop
+      finish(false);
+    };
+    SYN.speak(u);
+  }
+  function showVoiceFail() {
+    if (state.voiceFailShown) return;
+    state.voiceFailShown = true;
+    state.note = { kind: 'warn', text: t('voiceFail') };
+    render();
+  }
+  function repeatSpeech() {
+    if (state.lastSpeech && state.lastSpeech.length) speakItems(state.lastSpeech, afterSpeech);
   }
   function say(text, l) {
     speakItems([{ text: text, lang: l || state.lang }], afterSpeech);
@@ -266,9 +296,9 @@
       const cou = D.matchCourses(state.answers);
       items.push({ text: t('found', { c: cou.length, s: sch.length }), lang: state.lang });
       items.push({ text: t('schTitle') + '.', lang: state.lang });
-      sch.forEach((x, i) => items.push({ text: (i + 1) + '. ' + x.name[state.lang] + '.', lang: state.lang }));
+      sch.forEach((x, i) => items.push({ text: (i + 1) + '. ' + x.name[state.lang] + '. ' + x.info[state.lang] + '.', lang: state.lang }));
       items.push({ text: t('coursesTitle') + '.', lang: state.lang });
-      cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '.', lang: state.lang }));
+      cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '. ' + c.info[state.lang] + '.', lang: state.lang }));
     }
     items.push({ text: s.q[state.lang], lang: state.lang });
     render();
@@ -318,7 +348,10 @@
   function finish() {
     state.phase = 'summary'; state.note = null;
     render();
-    say(t('doneSpoken'));
+    const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+    const items = [{ text: t('doneSpoken'), lang: state.lang }, { text: sch.name[state.lang] + '.', lang: state.lang }];
+    summaryRows().forEach((r) => items.push({ text: r.label + ': ' + r.spoken + '.', lang: state.lang }));
+    speakItems(items, afterSpeech);
   }
   function restart() {
     stopSpeaking();
@@ -444,8 +477,10 @@
       '<button class="btn link" type="button" data-act="no">' + esc(t('no')) + '</button></div></section>';
   }
   function summaryRows() {
-    return D.STEPS.filter((s) => s.id !== 'pick').map((s) =>
-      ({ label: s.label[state.lang], value: describe(s, state.answers[s.id]).display, raw: state.answers[s.id] }));
+    return D.STEPS.filter((s) => s.id !== 'pick').map((s) => {
+      const d = describe(s, state.answers[s.id]);
+      return { label: s.label[state.lang], value: d.display, spoken: d.spoken, raw: state.answers[s.id] };
+    });
   }
   function docsHtml() {
     return '<h3 style="margin-top:18px">' + esc(t('docsTitle')) + '</h3><ul class="checklist">' +
@@ -531,6 +566,7 @@
     const input = $('#textIn');
     input.placeholder = t('typePlaceholder');
     $('#sendBtn').textContent = t('send');
+    $('#repeatBtn').textContent = t('repeat');
     const s = state.phase === 'ask' || state.phase === 'options' ? step() : null;
     input.inputMode = s && (s.type === 'digits' || s.type === 'amount') ? 'numeric' : 'text';
     setMic();
@@ -554,6 +590,7 @@
     else if (act === 'restart') restart();
     else if (act === 'copy') copySummary();
     else if (act === 'pdf') printSummary();
+    else if (act === 'repeat') repeatSpeech();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {
