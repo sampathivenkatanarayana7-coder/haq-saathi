@@ -3,7 +3,9 @@
 (function () {
   'use strict';
   const L = window.HaqLogic, D = window.HaqData, T = window.HaqI18n;
-  const LANGS = ['te', 'hi', 'en'];
+  // Telugu is not available in this prototype (the browser on the device cannot hear or speak it,
+  // and it needs an API key). English and Hindi are the offered languages.
+  const LANGS = ['hi', 'en'];
   const BCP = { te: 'te-IN', hi: 'hi-IN', en: 'en-IN' };
   const LANG_NAME = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
   // Greeting: Namaste / Namaskar / Welcome, in each language.
@@ -14,10 +16,9 @@
   ];
   const LISTEN_PHASES = ['welcome', 'name', 'ask', 'options', 'confirm'];
   // The language question, said once in each language.
-  const LANG_ASK = [
-    { lang: 'en', text: 'Which language do you prefer: Telugu, Hindi or English?' },
-    { lang: 'te', text: 'మీకు ఏ భాష కావాలి: తెలుగు, హిందీ లేదా ఇంగ్లీష్?' },
-    { lang: 'hi', text: 'आपको कौन सी भाषा चाहिए: तेलुगु, हिंदी या अंग्रेज़ी?' }
+  const langAskItems = () => [
+    { lang: 'en', text: T.get('en', 'langAsk') },
+    { lang: 'hi', text: T.get('hi', 'langAsk') }
   ];
   // Words people put in front of their name ("my name is Ravi").
   const NAME_PREFIX = /^(my name is|name is|i am|i m|this is|naa name is|naa peru|na peru|నా పేరు|నేను|mera naam|mera nam|मेरा नाम है|मेरा नाम|मैं)\s+/i;
@@ -54,7 +55,7 @@
     render();
   }
   function countLang(l) {
-    if (!l) return;
+    if (!l || l === 'te') return;                 // Telugu is not offered
     state.counts[l] += 1;
     const best = LANGS.slice().sort((a, b) => state.counts[b] - state.counts[a])[0];
     if (state.counts[best] > state.counts[state.lang]) state.lang = best;
@@ -150,7 +151,7 @@
   function computeVoiceNote() {
     if (!SYN) { state.voiceNote = { kind: 'warn', text: t('noVoice') }; return; }
     if (!SYN.getVoices().length) { state.voiceNote = { kind: 'warn', text: t('noVoices') }; return; }
-    const miss = ['te', 'hi'].filter((l) => !hasVoice(BCP[l]));
+    const miss = ['hi'].filter((l) => !hasVoice(BCP[l]));
     state.voiceNote = miss.length
       ? { kind: 'warn', text: miss.map((l) => T.get(state.lang, 'noVoiceLang', { lang: LANG_WORD[state.lang][l] })).join('  ') }
       : null;
@@ -225,6 +226,11 @@
       if (error === 'not-allowed' || error === 'service-not-allowed') { state.auto = false; return warn(t('micDenied')); }
       if (error === 'aborted') return;               // we stopped it on purpose
       if (error === 'network') { state.auto = false; return warn(t('netErr')); }
+      if (error === 'language-not-supported' || error === 'bad-grammar') {
+        // this device cannot hear this language: say so, and stop asking the microphone
+        state.auto = false;
+        return warn(t('langNoMic'));
+      }
       state.noSpeech += 1;
       if (state.noSpeech >= NO_SPEECH_LIMIT) {
         state.noSpeech = 0; state.auto = false;
@@ -307,7 +313,7 @@
     state.stage = 'lang'; state.phase = 'welcome'; state.auto = true; state.noSpeech = 0;
     state.note = { kind: 'info', text: GREETING.map((g) => g.text).join('  ·  ') };
     render();
-    speakItems(GREETING.concat(LANG_ASK), afterSpeech);
+    speakItems(GREETING.concat(langAskItems()), afterSpeech);
   }
   // After a language is chosen: ask the first name, in that language.
   function askName() {
@@ -444,9 +450,23 @@
     if (r.candidates) return toOptions(r.candidates);
     return unclear(s, r);
   }
+  // Telugu was chosen: say it is not available here, in English, and ask again in English or Hindi.
+  function teUnavailable() {
+    state.lang = 'en';
+    // screen: notice in English and Telugu, Telugu request on the last line
+    state.note = { kind: 'warn', text: T.get('en', 'teOff') + '\n' + T.get('te', 'teOff') + '\n' + T.get('te', 'selectLang') };
+    render();
+    // speech: the notice, then "select English or Hindi" in English and in Hindi
+    speakItems([
+      { text: T.get('en', 'teOff'), lang: 'en' },
+      { text: T.get('en', 'selectLang'), lang: 'en' },
+      { text: T.get('hi', 'selectLang'), lang: 'hi' }
+    ], afterSpeech);
+  }
   function handleWelcome(text) {
     if (state.stage !== 'lang') return startIntro();   // typed before Start: begin
     const lg = L.langFromWord(text);
+    if (lg === 'te') return teUnavailable();
     if (!lg) return warn(t('langAgain'));
     setLang(lg);
     askName();

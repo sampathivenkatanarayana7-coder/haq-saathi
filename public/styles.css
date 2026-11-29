@@ -65,6 +65,7 @@ h2 { font-size: 1.15rem; margin: 0 0 14px; }
 
 .note { padding: 14px 18px; border-radius: 18px; margin-bottom: 24px; background: var(--sage); color: var(--sage-ink); font-size: .95rem; }
 .note.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.note { white-space: pre-line; }
 
 .card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
 .card h3 { margin: 0 0 6px; font-size: 1.05rem; }

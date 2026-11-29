@@ -166,6 +166,11 @@
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
     hearBtn: { en: 'Tap to hear', te: 'వినడానికి నొక్కండి', hi: 'सुनने के लिए दबाइए' },
+    langNoMic: {
+      en: 'This device cannot hear this language by voice. Type your answer below, or use the keyboard mic (voice typing) in the box. Hindi and English voice still work.',
+      te: 'ఈ పరికరం ఈ భాషను వాయిస్‌తో వినలేదు. కింద టైప్ చేయండి, లేదా కీబోర్డ్ మైక్ (voice typing) వాడండి. హిందీ, ఇంగ్లీష్ వాయిస్ పనిచేస్తుంది.',
+      hi: 'इस उपकरण में यह भाषा आवाज़ से नहीं सुनाई देती। नीचे लिखिए, या कीबोर्ड का माइक (voice typing) इस्तेमाल कीजिए। हिंदी और अंग्रेज़ी आवाज़ चलती है।'
+    },
     noVoiceLang: {
       en: '{lang} voice is not found on this device. The {lang} text is on the screen. To hear it, add a {lang} voice in this device\'s speech settings, then reload the page.',
       te: 'ఈ పరికరంలో {lang} వాయిస్ లేదు. {lang} అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. వినాలంటే ఈ పరికరం స్పీచ్ సెట్టింగ్స్‌లో {lang} వాయిస్ చేర్చి, పేజీ మళ్ళీ తెరవండి.',
@@ -192,9 +197,21 @@
       hi: 'माफ़ कीजिए, नाम साफ़ सुनाई नहीं दिया। फिर से बोलिए या लिखिए।'
     },
     langAgain: {
-      en: 'Please say Telugu, Hindi or English.',
-      te: 'దయచేసి తెలుగు, హిందీ లేదా ఇంగ్లీష్ అని చెప్పండి.',
-      hi: 'कृपया तेलुगु, हिंदी या अंग्रेज़ी बोलिए।'
+      en: 'Please say English or Hindi.',
+      hi: 'कृपया अंग्रेज़ी या हिंदी बोलिए।'
+    },
+    langAsk: {
+      en: 'Which language do you prefer: English or Hindi?',
+      hi: 'आप कौन सी भाषा चाहेंगे: अंग्रेज़ी या हिंदी?'
+    },
+    selectLang: {
+      en: 'Please select English or Hindi.',
+      te: 'దయచేసి ఇంగ్లీష్ లేదా హిందీ ఎంచుకోండి.',
+      hi: 'कृपया अंग्रेज़ी या हिंदी चुनिए।'
+    },
+    teOff: {
+      en: 'Telugu is not enabled in this prototype. The browser on this device cannot hear or speak Telugu, and Telugu needs an API key. We will continue in English or Hindi.',
+      te: 'ఈ ప్రోటోటైప్‌లో తెలుగు ఇంకా ఎనేబుల్ కాలేదు. ఈ పరికర బ్రౌజర్ తెలుగును వినలేదు, మాట్లాడలేదు, దీనికి API key కావాలి. మనం ఇంగ్లీష్ లేదా హిందీలో కొనసాగిద్దాం.'
     }
   };
 
