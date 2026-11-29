@@ -165,6 +165,7 @@
     },
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
+    hearBtn: { en: 'Tap to hear', te: 'వినడానికి నొక్కండి', hi: 'सुनने के लिए दबाइए' },
     noVoiceLang: {
       en: '{lang} voice is not found on this device. The {lang} text is on the screen. To hear it, add a {lang} voice in this device\'s speech settings, then reload the page.',
       te: 'ఈ పరికరంలో {lang} వాయిస్ లేదు. {lang} అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. వినాలంటే ఈ పరికరం స్పీచ్ సెట్టింగ్స్‌లో {lang} వాయిస్ చేర్చి, పేజీ మళ్ళీ తెరవండి.',

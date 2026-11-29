@@ -34,9 +34,9 @@
     lang: 'en', counts: { te: 0, hi: 0, en: 0 },
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
-    copied: false, ttsWarned: false, lastSpeech: null, voiceFailShown: false,
+    copied: false, ttsWarned: false, lastSpeech: null,
     voiceNote: null, showVoices: false,
-    micClosedAt: 0, lastVoiceError: ''
+    micClosedAt: 0, lastVoiceError: '', needsTap: false, pendingSpeech: null
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -66,35 +66,42 @@
     return voices.find((v) => v.lang.replace('_', '-') === code) ||
       voices.find((v) => v.lang.toLowerCase().startsWith(code.slice(0, 2))) || null;
   }
-  // Speaks a list of {text, lang} items in order. Each item is split into short pieces.
-  // The voice engine sometimes drops a piece, so a piece that does not start (or fails) is tried once more,
-  // and if it still fails the screen says so. The text always stays on screen.
+  // Speaks a list of {text, lang} items in order. Same path as the greeting.
+  // If a line does not start by itself, the screen shows a "Tap to hear" button. Tapping it speaks
+  // the same items from the tap, which is exactly how the greeting starts.
   function speakItems(items, onDone) {
     if (!SYN) { if (onDone) onDone(); return; }
     stopMic();
     const gen = ++speakGen;
     state.lastSpeech = items;                              // for the Repeat button
+    state.needsTap = false;
     try { SYN.cancel(); SYN.resume(); } catch (e) { /* not supported: speaking just stays off */ }
     const chunks = [];
     items.forEach((it) => L.splitChunks(it.text).forEach((c) => chunks.push({ text: c, lang: it.lang || state.lang })));
     if (!chunks.length) { if (onDone) onDone(); return; }
     state.speaking = true; setMic();
-    let i = 0, broken = false;
+    let i = 0;
     const next = () => {
       if (gen !== speakGen) return;                        // interrupted or replaced
-      if (broken || i >= chunks.length) {                  // a voice that failed stops the rest: listening resumes soon
+      if (i >= chunks.length) {
         state.speaking = false; setMic();
         if (onDone) onDone();
         return;
       }
-      speakChunk(chunks[i++], 0, gen, (ok) => { if (!ok) broken = true; next(); });
+      speakChunk(chunks[i++], (ok) => {
+        if (gen !== speakGen) return;
+        if (ok) return next();
+        // the line did not start: stop, keep the mic closed, and offer a tap to hear it
+        state.speaking = false; state.needsTap = true;
+        state.pendingSpeech = { items: items, onDone: onDone };
+        setMic(); render();
+      });
     };
-    // Chrome drops speech that starts right after the microphone closes: wait until it has let go.
-    const wait = Math.max(150, 1300 - (Date.now() - state.micClosedAt));
+    // Chrome can drop a line that starts in the same instant as the last cancel: a short pause avoids that.
+    const wait = Math.max(150, 800 - (Date.now() - state.micClosedAt));
     setTimeout(next, wait);
   }
-  function speakChunk(c, attempt, gen, done) {
-    if (gen !== speakGen) return;
+  function speakChunk(c, done) {
     const code = BCP[c.lang] || BCP.en;
     const u = new SpeechSynthesisUtterance(c.text);
     u.lang = code; u.rate = 0.9;
@@ -103,31 +110,35 @@
     else if (SYN.getVoices().length && !state.ttsWarned) {
       state.ttsWarned = true;
       state.note = { kind: 'warn', text: t('noTts') };
-      render();
     }
-    let finished = false, guard = null;
+    let finished = false, started = false, timer = null;
     const finish = (ok) => {
       if (finished) return;
-      finished = true; clearTimeout(guard);
-      if (gen !== speakGen) return;
-      if (!ok && attempt < 1) return setTimeout(() => speakChunk(c, attempt + 1, gen, done), 400);
-      if (!ok) showVoiceFail();
+      finished = true; clearTimeout(timer);
       done(ok);
     };
-    guard = setTimeout(() => finish(true), 20000 + c.text.length * 120);   // never stuck if the end event is missed
+    // did it start within 2.5 seconds?
+    timer = setTimeout(() => { if (!started) { try { SYN.cancel(); } catch (e) { /* ignore */ } finish(false); } }, 2500);
+    u.onstart = () => {
+      started = true; clearTimeout(timer);
+      timer = setTimeout(() => finish(true), 20000 + c.text.length * 120);   // never stuck if the end event is missed
+    };
     u.onend = () => finish(true);
     u.onerror = (e) => {
       if (e && (e.error === 'interrupted' || e.error === 'canceled')) return finish(true);   // our own stop
       state.lastVoiceError = (e && e.error) || 'unknown';
       finish(false);
     };
+    try { SYN.resume(); } catch (e) { /* ignore */ }
     SYN.speak(u);
   }
-  function showVoiceFail() {
-    if (state.voiceFailShown) return;
-    state.voiceFailShown = true;
-    state.note = { kind: 'warn', text: t('voiceFail') };
-    render();
+  function hearPending() {
+    const p = state.pendingSpeech;
+    state.needsTap = false; state.pendingSpeech = null;
+    if (p) speakItems(p.items, p.onDone || afterSpeech);
+  }
+  function repeatSpeech() {
+    if (state.lastSpeech && state.lastSpeech.length) speakItems(state.lastSpeech, afterSpeech);
   }
   // Which Telugu / Hindi voices does this device have? Missing ones are told on screen, not hidden.
   const LANG_WORD = { en: { te: 'Telugu', hi: 'Hindi' }, te: { te: 'తెలుగు', hi: 'హిందీ' }, hi: { te: 'तेलुगु', hi: 'हिंदी' } };
@@ -138,7 +149,7 @@
   }
   function computeVoiceNote() {
     if (!SYN) { state.voiceNote = { kind: 'warn', text: t('noVoice') }; return; }
-    if (!SYN.getVoices().length) { state.voiceNote = { kind: 'warn', text: t('noVoices') }; return; }   // none found (re-checked when voices load)
+    if (!SYN.getVoices().length) { state.voiceNote = { kind: 'warn', text: t('noVoices') }; return; }
     const miss = ['te', 'hi'].filter((l) => !hasVoice(BCP[l]));
     state.voiceNote = miss.length
       ? { kind: 'warn', text: miss.map((l) => T.get(state.lang, 'noVoiceLang', { lang: LANG_WORD[state.lang][l] })).join('  ') }
@@ -150,9 +161,6 @@
     if (!list.length) return '<p class="hint">' + esc(t('noVoices')) + '</p>' + err;
     return '<h3>' + esc(t('voicesFound')) + '</h3><ul class="checklist">' +
       list.map((v) => '<li>' + esc(v.name) + ' (' + esc(v.lang) + ')</li>').join('') + '</ul>' + err;
-  }
-  function repeatSpeech() {
-    if (state.lastSpeech && state.lastSpeech.length) speakItems(state.lastSpeech, afterSpeech);
   }
   function say(text, l) {
     speakItems([{ text: text, lang: l || state.lang }], afterSpeech);
@@ -590,7 +598,9 @@
     $('#langs').innerHTML = LANGS.map((l) => '<button class="chip" type="button" data-act="lang" data-l="' + l +
       '" aria-pressed="' + (state.lang === l) + '">' + LANG_NAME[l] + '</button>').join('');
     const noteBox = (n) => '<div class="note ' + n.kind + '" role="status">' + esc(n.text) + '</div>';
-    const note = (state.voiceNote ? noteBox(state.voiceNote) : '') + (state.note ? noteBox(state.note) : '');
+    const hear = state.needsTap
+      ? '<button class="btn primary" type="button" data-act="hear">🔊 ' + esc(t('hearBtn')) + '</button>' : '';
+    const note = hear + (state.voiceNote ? noteBox(state.voiceNote) : '') + (state.note ? noteBox(state.note) : '');
     const views = {
       welcome: welcomeHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
@@ -629,6 +639,7 @@
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
     else if (act === 'voices') { state.showVoices = !state.showVoices; computeVoiceNote(); render(); }
+    else if (act === 'hear') hearPending();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {
