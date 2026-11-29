@@ -35,39 +35,40 @@ const FAKE = `window.__spoken = [];
   // 2. the first name is read back and confirmed
   await type('english');
   await type('ravi kumar');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   assert.ok((await page.$('[data-act=yes]')), 'the first name is shown with yes / no buttons');
   assert.ok((await screen()).includes('Ravi Kumar'), 'the name is shown for checking');
   const said = (await spoken()).slice(-6).map((s) => s.t).join(' ');
   assert.ok(said.includes('First name: Ravi Kumar') && said.includes('Is this correct'), 'the name is read back and asked to be confirmed');
   await type('no');
   assert.strictEqual(await page.$('[data-act=yes]'), null, 'after no, the name is asked again');
-  await type('ravi kumar'); await type('yes'); await page.waitForTimeout(1500);
+  await type('ravi kumar'); await type('yes'); await page.waitForTimeout(2500);
   assert.ok((await screen()).toLowerCase().includes('studied') || (await screen()).includes('पढ़ाई') , 'after yes, the questions begin');
 
   // 3. top button: the screen and the spoken words change to Hindi at once, from the start of the question
   const before = (await spoken()).length;
   await page.click('[data-act=lang][data-l=hi]');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   assert.ok((await screen()).includes('आपने अब तक क्या पढ़ा है'), 'the question is shown in Hindi at once');
   const after = (await spoken()).slice(before);
   assert.ok(after.length > 0 && after[0].l === 'hi-IN', 'the question is said again, starting in Hindi');
   assert.ok(!after.some((s) => s.l === 'en-IN'), 'nothing English is said after the change');
 
   // 4. spoken request: "English ko change karo"
-  await type('English ko change karo'); await page.waitForTimeout(1500);
+  await type('English ko change karo'); await page.waitForTimeout(2500);
   assert.ok((await screen()).includes('What have you studied so far'), 'the English request changes the screen to English');
 
   // 5. spoken request in English: "change to Hindi"
-  await type('change to Hindi'); await page.waitForTimeout(1500);
+  await type('change to Hindi'); await page.waitForTimeout(2500);
   assert.ok((await screen()).includes('आपने अब तक क्या पढ़ा है'), 'change to Hindi changes it to Hindi');
 
-  // 6. voice button: there, and it says the voice line in the current language
-  assert.ok(await page.$('[data-act=voice]'), 'the voice button is there');
+  // 6. spoken "change voice" in Hindi: no button, the voice line is said in the current language
+  assert.strictEqual(await page.$('[data-act=voice]'), null, 'there is no voice button');
   const beforeVoice = (await spoken()).length;
-  await page.click('[data-act=voice]'); await page.waitForTimeout(1500);
+  await type('आवाज़ बदलो'); await page.waitForTimeout(2500);
   const vs = (await spoken()).slice(beforeVoice).map((s) => s.t).join(' ');
-  assert.ok(vs.includes('आवाज़') || vs.includes('आवाज'), 'the voice button answers in Hindi');
+  assert.ok(vs.includes('आवाज़') || vs.includes('आवाज'), 'change voice is answered in Hindi');
+  assert.ok((await screen()).includes('आपने अब तक क्या पढ़ा है'), 'and the question is said again');
 
   assert.deepStrictEqual(errors, [], errors.join('; '));
   console.log('LANGUAGE OK');

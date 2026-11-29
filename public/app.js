@@ -518,12 +518,17 @@
     if (L.isDanger(text)) return danger();
     // "repeat", "again", "phir se" ...: say the last thing again
     if (L.isRepeatCommand(text) && state.lastSpeech && state.phase !== 'stopped') return repeatSpeech();
-    // "change to Hindi", "English ko change karo": the language changes and the screen is said again in it
+    // "change voice" (English or Hindi): the voice of the current language changes
+    if (L.isVoiceChange(text) && state.phase !== 'welcome') return changeVoice();
+    // "change to Hindi", "English ko change karo": the language changes and the screen is said again in it.
+    // The microphone has only just closed, so the screen is said again after a short pause (Chrome can drop
+    // speech that starts while the microphone is still closing).
     const sw = L.langSwitch(text);
     if (sw && !['welcome', 'teoff'].includes(state.phase)) {
       if (sw === 'te') return render();                // Telugu is not available: nothing is said mid-form
       setLang(sw);
-      return replayCurrent();
+      stopSpeaking(); stopMic(); clearTimeout(listenTimer);
+      return setTimeout(replayCurrent, 900);
     }
 
     if (state.phase === 'welcome') return handleWelcome(text);
@@ -797,7 +802,6 @@
     input.placeholder = t('typePlaceholder');
     $('#sendBtn').textContent = t('send');
     $('#repeatBtn').textContent = t('repeat');
-    $('#voiceBtn').textContent = t('changeVoice');
     const s = state.phase === 'ask' || state.phase === 'options' ? step() : null;
     input.inputMode = s && (s.type === 'digits' || s.type === 'amount') ? 'numeric' : 'text';
     setMic();
@@ -824,7 +828,6 @@
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
     else if (act === 'hear') hearPending();
-    else if (act === 'voice') changeVoice();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {

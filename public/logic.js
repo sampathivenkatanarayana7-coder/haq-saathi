@@ -214,6 +214,13 @@
     return hasAny(text, CHANGE_ASCII, CHANGE_INDIC) ? lg : null;
   }
 
+  // ---------- changing the voice by voice: "change voice", "awaaz badlo", "आवाज़ बदलो" ----------
+  const VOICE_WORDS_ASCII = ['voice', 'awaz', 'awaaz', 'vaani', 'swar'];
+  const VOICE_WORDS_INDIC = ['आवाज़', 'आवाज', 'स्वर'];
+  function isVoiceChange(text) {
+    return hasAny(text, VOICE_WORDS_ASCII, VOICE_WORDS_INDIC) && hasAny(text, CHANGE_ASCII, CHANGE_INDIC);
+  }
+
   // ---------- starting the conversation ----------
   const START = toSet(['start', 'starts', 'started', 'begin', 'go', 'lets', 'chalo', 'shuru', 'cheyyi',
     'cheyandi', 'ok', 'okay', 'sare', 'yes', 'haan', 'ji', 'modalupettu', 'prarambhinchu', 'prarambhinchandi']);
@@ -297,7 +304,7 @@
   const api = {
     normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
     matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
-    isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState, langSwitch
+    isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState, langSwitch, isVoiceChange
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HaqLogic = api;
