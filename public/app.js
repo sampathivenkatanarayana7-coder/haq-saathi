@@ -35,9 +35,8 @@
     lang: 'en', counts: { te: 0, hi: 0, en: 0 },
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
-    copied: false, ttsWarned: false, lastSpeech: null,
-    voiceNote: null, showVoices: false,
-    micClosedAt: 0, lastVoiceError: '', needsTap: false, pendingSpeech: null
+    copied: false, lastSpeech: null, partial: '',   // partial: digits said so far (a number said in parts)
+    micClosedAt: 0, needsTap: false, pendingSpeech: null
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -53,12 +52,6 @@
     state.counts = { te: 0, hi: 0, en: 0 };
     state.counts[l] = 1;
     render();
-  }
-  function countLang(l) {
-    if (!l || l === 'te') return;                 // Telugu is not offered
-    state.counts[l] += 1;
-    const best = LANGS.slice().sort((a, b) => state.counts[b] - state.counts[a])[0];
-    if (state.counts[best] > state.counts[state.lang]) state.lang = best;
   }
 
   // ---------- speaking (queued, in short pieces, so long lists are read to the end) ----------
@@ -91,7 +84,7 @@
       }
       speakChunk(chunks[i++], (ok) => {
         if (gen !== speakGen) return;
-        if (ok) return next();
+        if (ok) return setTimeout(next, 60);          // a short gap: Chrome can drop a line that starts at once
         // the line did not start: stop, keep the mic closed, and offer a tap to hear it
         state.speaking = false; state.needsTap = true;
         state.pendingSpeech = { items: items, onDone: onDone };
@@ -102,36 +95,49 @@
     const wait = Math.max(150, 800 - (Date.now() - state.micClosedAt));
     setTimeout(next, wait);
   }
+  // Chrome can drop an utterance that nothing refers to any more, so the ones in progress are held here.
+  const inFlight = new Set();
+  // Speaks one short piece. A piece that does not start is spoken once more; only then does the screen offer "Tap to hear".
   function speakChunk(c, done) {
     const code = BCP[c.lang] || BCP.en;
-    const u = new SpeechSynthesisUtterance(c.text);
-    u.lang = code; u.rate = 0.9;
-    const v = pickVoice(code);
-    if (v) u.voice = v;
-    else if (SYN.getVoices().length && !state.ttsWarned) {
-      state.ttsWarned = true;
-      state.note = { kind: 'warn', text: t('noTts') };
-    }
-    let finished = false, started = false, timer = null;
-    const finish = (ok) => {
-      if (finished) return;
-      finished = true; clearTimeout(timer);
-      done(ok);
+    const len = c.text.length;
+    const attempt = (n) => {
+      const u = new SpeechSynthesisUtterance(c.text);
+      u.lang = code; u.rate = 0.9;
+      const v = pickVoice(code);
+      if (v) u.voice = v;
+      inFlight.add(u);
+      let settled = false, started = false, timer = null;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true; clearTimeout(timer); inFlight.delete(u);
+        done(ok);
+      };
+      const endGuard = () => { clearTimeout(timer); timer = setTimeout(() => finish(true), 20000 + len * 120); };
+      // did it start within 2.5 seconds?
+      timer = setTimeout(() => {
+        if (settled) return;
+        if (!started && SYN.speaking) { started = true; return endGuard(); }   // it is speaking; the start event came late
+        if (!started) {
+          settled = true; inFlight.delete(u);
+          try { SYN.cancel(); } catch (e) { /* ignore */ }
+          if (n < 2) return setTimeout(() => attempt(n + 1), 200);
+          return done(false);
+        }
+        endGuard();
+      }, 2500);
+      u.onstart = () => { started = true; endGuard(); };
+      u.onend = () => finish(true);
+      u.onerror = (e) => {
+        const kind = e && e.error;
+        if (kind === 'interrupted' || kind === 'canceled') return finish(true);   // our own stop
+        if (started) return finish(true);                                          // it was speaking: go on
+        finish(false);
+      };
+      try { SYN.resume(); } catch (e) { /* ignore */ }
+      SYN.speak(u);
     };
-    // did it start within 2.5 seconds?
-    timer = setTimeout(() => { if (!started) { try { SYN.cancel(); } catch (e) { /* ignore */ } finish(false); } }, 2500);
-    u.onstart = () => {
-      started = true; clearTimeout(timer);
-      timer = setTimeout(() => finish(true), 20000 + c.text.length * 120);   // never stuck if the end event is missed
-    };
-    u.onend = () => finish(true);
-    u.onerror = (e) => {
-      if (e && (e.error === 'interrupted' || e.error === 'canceled')) return finish(true);   // our own stop
-      state.lastVoiceError = (e && e.error) || 'unknown';
-      finish(false);
-    };
-    try { SYN.resume(); } catch (e) { /* ignore */ }
-    SYN.speak(u);
+    attempt(1);
   }
   function hearPending() {
     const p = state.pendingSpeech;
@@ -140,28 +146,6 @@
   }
   function repeatSpeech() {
     if (state.lastSpeech && state.lastSpeech.length) speakItems(state.lastSpeech, afterSpeech);
-  }
-  // Which Telugu / Hindi voices does this device have? Missing ones are told on screen, not hidden.
-  const LANG_WORD = { en: { te: 'Telugu', hi: 'Hindi' }, te: { te: 'తెలుగు', hi: 'హిందీ' }, hi: { te: 'तेलुगु', hi: 'हिंदी' } };
-  function hasVoice(code) {
-    if (!SYN) return false;
-    const want = code.slice(0, 2).toLowerCase();
-    return SYN.getVoices().some((v) => v.lang.replace('_', '-').toLowerCase().startsWith(want));
-  }
-  function computeVoiceNote() {
-    if (!SYN) { state.voiceNote = { kind: 'warn', text: t('noVoice') }; return; }
-    if (!SYN.getVoices().length) { state.voiceNote = { kind: 'warn', text: t('noVoices') }; return; }
-    const miss = ['hi'].filter((l) => !hasVoice(BCP[l]));
-    state.voiceNote = miss.length
-      ? { kind: 'warn', text: miss.map((l) => T.get(state.lang, 'noVoiceLang', { lang: LANG_WORD[state.lang][l] })).join('  ') }
-      : null;
-  }
-  function voiceListHtml() {
-    const list = SYN ? SYN.getVoices() : [];
-    const err = state.lastVoiceError ? '<p class="hint">Last speech error: ' + esc(state.lastVoiceError) + '</p>' : '';
-    if (!list.length) return '<p class="hint">' + esc(t('noVoices')) + '</p>' + err;
-    return '<h3>' + esc(t('voicesFound')) + '</h3><ul class="checklist">' +
-      list.map((v) => '<li>' + esc(v.name) + ' (' + esc(v.lang) + ')</li>').join('') + '</ul>' + err;
   }
   function say(text, l) {
     speakItems([{ text: text, lang: l || state.lang }], afterSpeech);
@@ -207,19 +191,23 @@
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = true;                 // keep listening through short pauses
-    let text = '', conf = 0, final = null, error = null, silence = null, cap = null;
+    let text = '', conf = 0, alts = [], final = null, error = null, silence = null, cap = null;
     // the answer is sent only after 1 full second of silence, never sooner
     const submit = () => {
       clearTimeout(silence); clearTimeout(cap);
       if (!text.trim()) return;
-      final = { alts: [{ t: text.trim(), c: conf }], conf: conf };
+      final = { alts: alts.length ? alts : [{ t: text.trim(), c: conf }], conf: conf };
       try { rec.stop(); } catch (e) { /* already closed */ }
     };
     rec.onstart = () => { state.listening = true; setMic(); cap = setTimeout(submit, 20000); };
     rec.onresult = (e) => {
-      text = Array.from(e.results).map((r) => r[0].transcript).join(' ');
-      const last = e.results[e.results.length - 1];
+      const all = Array.from(e.results);
+      text = all.map((r) => r[0].transcript).join(' ');
+      const last = all[all.length - 1];
       conf = last[0].confidence || conf;
+      // alternatives: the same phrase with each other guess for the newest part of it
+      const head = all.slice(0, -1).map((r) => r[0].transcript).join(' ');
+      alts = Array.from(last).map((a) => ({ t: (head + ' ' + a.transcript).replace(/\s+/g, ' ').trim(), c: a.confidence || 0 }));
       state.heard = text.trim();
       renderHeard();
       clearTimeout(silence);
@@ -275,8 +263,27 @@
   }
 
   // ---------- parsing what the person said ----------
+  // The recogniser may offer several guesses. A guess is used only if it passes the checks; a guess is never invented.
+  function alternatives(text, meta) {
+    const out = [text];
+    (meta.alts || []).forEach((a) => { const v = (a.t || '').trim(); if (v && !out.includes(v)) out.push(v); });
+    return out;
+  }
+  // One digit or id answer. Length and format are checked; a short digit answer is kept as partial (said in parts).
+  function parseNumber(s, text, prefix, typed) {
+    const r = L.parseSeq(text, { letters: s.type === 'id', typed: typed });
+    if (!r.ok) return { unclear: true };
+    const full = (prefix || '') + r.value;
+    if (s.type === 'digits') {
+      if (full.length < s.min) return { partial: full };
+      if (full.length > s.max) return { unclear: true, lenOff: { got: full.length, need: s.min === s.max ? s.min : s.min + '-' + s.max } };
+    }
+    if (s.valid && !s.valid.test(full)) return { unclear: true, invalid: true };
+    return { ok: true, value: full };
+  }
+  function uniq(arr) { return arr.filter((v, i) => arr.indexOf(v) === i); }
   function parseStep(s, text, meta) {
-    const conf = meta.source === 'voice' && meta.conf > 0 ? meta.conf : 1; // 0 means "unknown"
+    const typed = meta.source === 'typed';
     if (s.type === 'choice') {
       const opts = stepOptions(s);
       const m = L.matchOptions(text, opts);
@@ -287,9 +294,10 @@
       return { unclear: true };
     }
     if (s.type === 'amount') {
-      if (conf < 0.6) return { unclear: true };
-      const r = L.parseAmount(text);
-      return r.ok ? { ok: true, value: r.value } : { unclear: true };
+      const vals = uniq(alternatives(text, meta).map((x) => L.parseAmount(x)).filter((r) => r.ok).map((r) => r.value));
+      if (vals.length === 1) return { ok: true, value: vals[0] };
+      if (vals.length > 1) return { candidates: vals.slice(0, 3).map((v) => ({ value: v })) };
+      return { unclear: true };
     }
     if (s.type === 'text') {
       const clean = text.replace(/\s+/g, ' ').trim();
@@ -304,21 +312,29 @@
       }
       return { ok: true, value: L.titleCase(clean) };
     }
-    // digits and ids: never guess
-    if (conf < 0.6) return { unclear: true };
-    const r = L.parseSeq(text, { letters: s.type === 'id', typed: meta.source === 'typed' });
-    if (!r.ok) return { unclear: true };
-    if (s.type === 'digits' && (r.value.length < s.min || r.value.length > s.max)) {
-      return { unclear: true, lenOff: { got: r.value.length, need: s.min === s.max ? s.min : s.min + '-' + s.max } };
-    }
-    if (s.valid && !s.valid.test(r.value)) return { unclear: true, invalid: true };
-    return { ok: true, value: r.value };
+    // digits and ids: no confidence gate; each guess must pass the checks, and one clear result is used
+    const prefix = s.type === 'digits' ? state.partial : '';
+    const values = [];
+    let partial = null, fail = null;
+    alternatives(text, meta).forEach((tx, idx) => {
+      let r = parseNumber(s, tx, prefix, typed);
+      if (!r.ok && prefix && !r.partial) {        // the whole number said again, not the rest of it
+        const again = parseNumber(s, tx, '', typed);
+        if (again.ok) r = again;
+      }
+      if (r.ok) { if (!values.includes(r.value)) values.push(r.value); return; }
+      if (r.partial && idx === 0) partial = r.partial;
+      if (!fail) fail = r;
+    });
+    if (values.length === 1) return { ok: true, value: values[0] };
+    if (values.length > 1) return { candidates: values.slice(0, 3).map((v) => ({ value: v })) };
+    if (partial) return { partial: partial };
+    return fail || { unclear: true };
   }
 
   // ---------- flow ----------
   // Opening: greeting in three languages, then the language question. Starts the voice agent.
   function startIntro() {
-    computeVoiceNote();
     state.stage = 'lang'; state.phase = 'welcome'; state.auto = true; state.noSpeech = 0;
     state.note = { kind: 'info', text: GREETING.map((g) => g.text).join('  ·  ') };
     render();
@@ -344,7 +360,7 @@
   function ask(note) {
     const s = step();
     if (s.id === 'pick' && !D.matchScholarships(state.answers).length) return noMatch();
-    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null;
+    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null; state.partial = '';
     const items = [];
     if (note) items.push({ text: note.text, lang: state.lang });
     if (s.id === 'pick') {
@@ -357,8 +373,7 @@
       cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '. ' + c.info[state.lang] + '.', lang: state.lang }));
     }
     items.push({ text: s.q[state.lang], lang: state.lang });
-    items.push({ text: T.get('en', 'example', { ex: s.ex.en }), lang: 'en' });
-    items.push({ text: T.get('hi', 'example', { ex: s.ex.hi }), lang: 'hi' });
+    items.push({ text: t('example', { ex: s.ex[state.lang] }), lang: state.lang });   // only the chosen language
     render();
     speakItems(items, afterSpeech);
   }
@@ -445,7 +460,8 @@
     stopMic();
     state.heard = text;
     if (L.isDanger(text)) return danger();
-    countLang(L.detectLang(text));
+    // "repeat", "again", "phir se" ...: say the last thing again
+    if (L.isRepeatCommand(text) && state.lastSpeech && state.phase !== 'stopped') return repeatSpeech();
 
     if (state.phase === 'welcome') return handleWelcome(text);
     if (state.phase === 'name') return handleName(text);
@@ -464,8 +480,12 @@
 
     const s = step();
     const r = parseStep(s, text, meta);
-    if (r.ok) return toConfirm(r.value);
+    if (r.ok) { state.partial = ''; return toConfirm(r.value); }
     if (r.candidates) return toOptions(r.candidates);
+    if (r.partial) {                              // part of a number: ask for the rest, keep what was heard
+      state.partial = r.partial;
+      return warn(t('partialDigits', { got: r.partial.length, need: s.min === s.max ? s.min : s.min + '-' + s.max }));
+    }
     return unclear(s, r);
   }
   // Telugu was chosen at the start: a full screen says it is not available (API key needed).
@@ -518,8 +538,6 @@
       ? '<button class="btn primary" type="button" data-act="start">' + esc(t('start')) + '</button>' : '';
     return '<section class="hero"><h1 class="brand-big">' + esc(t('brandTitle')) + '</h1>' +
       '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start +
-      '<p><button class="btn link" type="button" data-act="voices">' + esc(t('voiceCheck')) + '</button></p>' +
-      (state.showVoices ? voiceListHtml() : '') +
       '<p class="fine">' + esc(t('sample')) + '</p></section>';
   }
   function nameHtml() {
@@ -645,7 +663,7 @@
     const noteBox = (n) => '<div class="note ' + n.kind + '" role="status">' + esc(n.text) + '</div>';
     const hear = state.needsTap
       ? '<button class="btn primary" type="button" data-act="hear">🔊 ' + esc(t('hearBtn')) + '</button>' : '';
-    const note = hear + (state.voiceNote ? noteBox(state.voiceNote) : '') + (state.note ? noteBox(state.note) : '');
+    const note = hear + (state.note ? noteBox(state.note) : '');
     const views = {
       welcome: welcomeHtml, teoff: teOffHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
@@ -671,7 +689,7 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act !== 'repeat' && act !== 'voices' && act !== 'lang') stopMic();
+    if (act !== 'repeat' && act !== 'lang') stopMic();
     if (act === 'lang') { if (state.phase === 'teoff') { setLang(b.dataset.l); askName(); } else setLangFromChip(b.dataset.l); }
     else if (act === 'start') startIntro();
     else if (act === 'choose') toConfirm(b.dataset.v);
@@ -683,7 +701,6 @@
     else if (act === 'copy') copySummary();
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
-    else if (act === 'voices') { state.showVoices = !state.showVoices; computeVoiceNote(); render(); }
     else if (act === 'hear') hearPending();
   });
   $('#mic').addEventListener('click', onMic);
@@ -705,10 +722,5 @@
 
   // small hook so tests and demos can inspect state
   window.__haq = { state: state, handleInput: handleInput };
-  if (SYN) {
-    SYN.onvoiceschanged = () => { computeVoiceNote(); render(); };   // voices load late in some browsers
-    SYN.getVoices();
-  }
-  computeVoiceNote();
   render();
 })();

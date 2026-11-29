@@ -153,6 +153,20 @@
   // "galat hai" as a command: short, no digits (so "mobile no 98..." is not a command)
   const isBackCommand = (t) => isNo(t) && tokensOf(t).length <= 3 && !/\d/.test(normalize(t));
 
+  // ---------- asking to hear the last thing again ----------
+  // English, Hindi (script and romanised) and Telugu. Matched as whole words or phrases.
+  const REPEAT_ASCII = ['repeat', 'repeat again', 'again', 'once again', 'once more', 'say again', 'say it again',
+    'read again', 'read it again', 'pardon', 'come again', 'phir', 'phir se', 'phir bolo', 'phir boliye', 'fir se',
+    'dobara', 'dubara', 'dohrao', 'dohraiye', 'sunao', 'sunaiye', 'suna do', 'phir sunao'];
+  const REPEAT_INDIC = ['फिर से', 'फिर', 'दोबारा', 'दुबारा', 'दोहराइए', 'दोहराओ', 'दोहराइये', 'सुनाइए', 'सुनाओ',
+    'फिर बोलो', 'फिर बोलिए', 'మళ్ళీ', 'మళ్లీ', 'మరోసారి'];
+  function isRepeatCommand(text) {
+    const n = normalize(text, { collapse: true });
+    const padded = ' ' + n + ' ';
+    return REPEAT_ASCII.some((w) => padded.includes(' ' + normalize(w, { collapse: true }) + ' ')) ||
+      REPEAT_INDIC.some((w) => n.includes(normalize(w)));
+  }
+
   // ---------- starting the conversation ----------
   const START = toSet(['start', 'starts', 'started', 'begin', 'go', 'lets', 'chalo', 'shuru', 'cheyyi',
     'cheyandi', 'ok', 'okay', 'sare', 'yes', 'haan', 'ji', 'modalupettu', 'prarambhinchu', 'prarambhinchandi']);
@@ -184,7 +198,7 @@
     const parts = String(text == null ? '' : text).split(/(?<=[.!?;।॥])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
     const out = [];
     parts.forEach((p) => {
-      if (p.length <= 220) out.push(p);
+      if (p.length <= 160) out.push(p);
       else p.split(/(?<=,)\s+/).map((x) => x.trim()).filter(Boolean).forEach((x) => out.push(x));
     });
     return out;
@@ -236,7 +250,7 @@
   const api = {
     normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
     matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
-    isStart, langFromWord, splitChunks
+    isStart, langFromWord, splitChunks, isRepeatCommand
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HaqLogic = api;

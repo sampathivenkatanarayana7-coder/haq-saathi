@@ -25,6 +25,7 @@ python -m http.server 3000 --directory public
 ```
 node tests/logic.test.js          # parsing, digits, start/language words, safety (no install)
 npm i playwright && node tests/e2e.js   # full flow in headless Chrome (optional)
+node tests/fixes.e2e.js                 # voice fixes: language of prompts, "repeat", numbers said in parts (needs playwright)
 ```
 
 ## Using the voice on a phone
@@ -67,4 +68,4 @@ recognition runs on Google's servers). The text box works everywhere.
 | `public/logic.js` | Pure parsing logic (digits, amounts, choices, yes/no, danger, language) |
 | `public/data.js` | Questions and SAMPLE courses and scholarships |
 | `public/i18n.js` | Interface text in te / hi / en |
-| `tests/` | Node logic tests and a browser end-to-end test |
+| `tests/` | Node logic tests and browser end-to-end tests |

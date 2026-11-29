@@ -87,11 +87,6 @@
       te: 'మైక్ బ్లాక్ అయింది. Chrome సెట్టింగ్స్‌లో అనుమతించండి, లేదా టైప్ చేయండి.',
       hi: 'माइक बंद है। Chrome सेटिंग्स में अनुमति दीजिए, या टाइप कीजिए।'
     },
-    noTts: {
-      en: 'This phone may have no voice for this language. You can still read the text on screen.',
-      te: 'ఈ ఫోన్‌లో ఈ భాషకు వాయిస్ లేకపోవచ్చు. స్క్రీన్‌పై ఉన్న అక్షరాలు చదవవచ్చు.',
-      hi: 'इस फ़ोन में इस भाषा की आवाज़ नहीं हो सकती। आप स्क्रीन पर लिखा पढ़ सकते हैं।'
-    },
     found: {
       en: 'I found {c} courses and {s} scholarships for you.',
       te: 'మీకు {c} కోర్సులు, {s} స్కాలర్‌షిప్‌లు దొరికాయి.',
@@ -164,25 +159,17 @@
       hi: 'प्रोटोटाइप। यह PDF कुछ जमा नहीं करता। आवेदन आधिकारिक साइट पर ही कीजिए।'
     },
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
+    partialDigits: {
+      en: 'I have {got} digits so far. The number needs {need} digits in all. Please say the rest.',
+      te: 'ఇప్పటికి {got} అంకెలు వచ్చాయి. మొత్తం {need} అంకెలు కావాలి. మిగిలినవి చెప్పండి.',
+      hi: 'अभी {got} अंक मिले हैं। कुल {need} अंक चाहिए। बाकी अंक बोलिए।'
+    },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
     hearBtn: { en: 'Tap to hear', te: 'వినడానికి నొక్కండి', hi: 'सुनने के लिए दबाइए' },
     langNoMic: {
       en: 'This device cannot hear this language by voice. Type your answer below, or use the keyboard mic (voice typing) in the box. Hindi and English voice still work.',
       te: 'ఈ పరికరం ఈ భాషను వాయిస్‌తో వినలేదు. కింద టైప్ చేయండి, లేదా కీబోర్డ్ మైక్ (voice typing) వాడండి. హిందీ, ఇంగ్లీష్ వాయిస్ పనిచేస్తుంది.',
       hi: 'इस उपकरण में यह भाषा आवाज़ से नहीं सुनाई देती। नीचे लिखिए, या कीबोर्ड का माइक (voice typing) इस्तेमाल कीजिए। हिंदी और अंग्रेज़ी आवाज़ चलती है।'
-    },
-    noVoiceLang: {
-      en: '{lang} voice is not found on this device. The {lang} text is on the screen. To hear it, add a {lang} voice in this device\'s speech settings, then reload the page.',
-      te: 'ఈ పరికరంలో {lang} వాయిస్ లేదు. {lang} అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. వినాలంటే ఈ పరికరం స్పీచ్ సెట్టింగ్స్‌లో {lang} వాయిస్ చేర్చి, పేజీ మళ్ళీ తెరవండి.',
-      hi: 'इस उपकरण में {lang} की आवाज़ नहीं मिली। {lang} लिखा हुआ स्क्रीन पर है। सुनने के लिए इस उपकरण की स्पीच सेटिंग्स में {lang} आवाज़ जोड़िए, फिर पेज दोबारा खोलिए।'
-    },
-    voiceCheck: { en: 'Check voices on this device', te: 'ఈ పరికరంలోని వాయిస్‌లు చూడండి', hi: 'इस उपकरण की आवाज़ें देखें' },
-    voicesFound: { en: 'Voices found on this device', te: 'ఈ పరికరంలో దొరికిన వాయిస్‌లు', hi: 'इस उपकरण में मिली आवाज़ें' },
-    noVoices: { en: 'No voices found on this device.', te: 'ఈ పరికరంలో ఏ వాయిస్ దొరకలేదు.', hi: 'इस उपकरण में कोई आवाज़ नहीं मिली।' },
-    voiceFail: {
-      en: 'The voice could not speak just now. The text is on the screen. Tap Repeat to hear it again.',
-      te: 'ఇప్పుడు వాయిస్ మాట్లాడలేకపోయింది. అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. మళ్ళీ వినడానికి "మళ్ళీ వినండి" నొక్కండి.',
-      hi: 'अभी आवाज़ नहीं चल पाई। लिखा हुआ स्क्रीन पर है। फिर से सुनने के लिए "फिर से सुनिए" दबाइए।'
     },
     nameQ: {
       en: 'What is your first name? Type it below or speak it.',
