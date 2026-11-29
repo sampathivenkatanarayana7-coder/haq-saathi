@@ -77,13 +77,13 @@ const FAKE_SPEECH = `
   // 5. a number said in parts: first part is kept, then the rest completes it
   await type('98480');
   await page.waitForTimeout(200);
-  assert.ok((await screen()).includes('5 digits so far'), 'the partial number is acknowledged');
+  assert.ok((await screen()).includes('5 so far'), 'the partial number is acknowledged');
   await type('12345');
   await page.waitForTimeout(200);
   assert.ok((await page.textContent('.bigvalue')).includes('98480 12345'), 'the full number is taken');
   await type('no');                       // wrong: back to the same question, partial cleared
   await page.waitForTimeout(200);
-  assert.ok(!(await screen()).includes('5 digits so far'), 'a rejected answer starts clean');
+  assert.ok(!(await screen()).includes('5 so far'), 'a rejected answer starts clean');
 
   // 6. recogniser guesses: the first guess is short, the second is the full number -> it is used
   await page.evaluate(() => window.__haq.handleInput('nine eight four', {

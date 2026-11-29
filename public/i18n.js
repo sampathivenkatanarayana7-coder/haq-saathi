@@ -176,9 +176,20 @@
     },
     or: { en: ' or ', te: ' లేదా ', hi: ' या ' },
     partialDigits: {
-      en: 'I have {got} digits so far. The number needs {need} digits in all. Please say the rest.',
-      te: 'ఇప్పటికి {got} అంకెలు వచ్చాయి. మొత్తం {need} అంకెలు కావాలి. మిగిలినవి చెప్పండి.',
-      hi: 'अभी {got} अंक मिले हैं। कुल {need} अंक चाहिए। बाकी अंक बोलिए।'
+      en: 'I have {got} so far. The number needs {need} in all. Please say the rest.',
+      te: 'ఇప్పటికి {got} వచ్చాయి. మొత్తం {need} కావాలి. మిగిలినవి చెప్పండి.',
+      hi: 'अभी {got} मिले हैं। कुल {need} चाहिए। बाकी बोलिए।'
+    },
+    partialStall: {
+      en: 'I heard only {got} so far: {digits}. Please tell the remaining part, or tap Start this number again.',
+      te: 'ఇప్పటివరకు {got} మాత్రమే విన్నాను: {digits}. మిగిలినది చెప్పండి, లేదా మళ్ళీ మొదలుపెట్టు నొక్కండి.',
+      hi: 'मैंने अभी सिर्फ़ {got} सुने: {digits}। बाकी बोलिए, या यह नंबर फिर से शुरू करें दबाइए।'
+    },
+    redoNumber: { en: 'Start this number again', te: 'ఈ నంబర్ మళ్ళీ మొదలుపెట్టు', hi: 'यह नंबर फिर से शुरू करें' },
+    redoMsg: {
+      en: 'Okay. Please tell the number again from the start.',
+      te: 'సరే. నంబర్ మొదటి నుంచి మళ్ళీ చెప్పండి.',
+      hi: 'ठीक है। नंबर शुरू से फिर बोलिए।'
     },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
     hearBtn: { en: 'Tap to hear', te: 'వినడానికి నొక్కండి', hi: 'सुनने के लिए दबाइए' },

@@ -27,6 +27,7 @@ node tests/logic.test.js          # parsing, digits, start/language words, safet
 npm i playwright && node tests/e2e.js   # full flow in headless Chrome (optional)
 node tests/fixes.e2e.js                 # voice fixes: language of prompts, "repeat", numbers said in parts (needs playwright)
 node tests/telugu-off.e2e.js            # Telugu chosen at start: not-available screen in Te/Hi/En, then English or Hindi (needs playwright)
+node tests/numbers.e2e.js               # numbers said in parts: 5-second wait, read back, restart button, income certificate (needs playwright)
 node tests/state.e2e.js                 # state question: all states, "other" asks for the name, "Did you mean", partial numbers (needs playwright)
 ```
 

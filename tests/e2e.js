@@ -29,7 +29,7 @@ const assert = require('assert');
   await type('one');         await type('yes');                                    // pick scholarship 1
   await type('ravi kumar');  await type('yes');
   await type('9 8 4 8 0 1 2');                                                    // too short -> not guessed
-  assert.ok((await page.locator('.note').last().textContent()).includes('7 digits'));
+  assert.ok((await page.locator('.note').last().textContent()).includes('7 so far'));
   await type('galat hai');                                                  // back one step to name
   assert.ok((await h1()).toLowerCase().includes('full name'));
   await type('ravi kumar');  await type('yes');

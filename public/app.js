@@ -41,6 +41,8 @@
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
   let listenTimer = null;
+  let partialTimer = null;      // 5 seconds: after a part of a number, the app waits this long for the rest
+  const PARTIAL_WAIT = 5000;
 
   const t = (key, vars) => T.get(state.lang, key, vars);
   const step = () => D.STEPS[state.i];
@@ -274,10 +276,8 @@
     const r = L.parseSeq(text, { letters: s.type === 'id', typed: typed });
     if (!r.ok) return { unclear: true };
     const full = (prefix || '') + r.value;
-    if (s.type === 'digits') {
-      if (full.length < s.min) return { partial: full };
-      if (full.length > s.max) return { unclear: true, lenOff: { got: full.length, need: s.min === s.max ? s.min : s.min + '-' + s.max } };
-    }
+    if (full.length < s.min) return { partial: full };
+    if (s.type === 'digits' && full.length > s.max) return { unclear: true, lenOff: { got: full.length, need: s.min === s.max ? s.min : s.min + '-' + s.max } };
     if (s.valid && !s.valid.test(full)) return { unclear: true, invalid: true };
     return { ok: true, value: full };
   }
@@ -313,7 +313,7 @@
       return { ok: true, value: L.titleCase(clean) };
     }
     // digits and ids: no confidence gate; each guess must pass the checks, and one clear result is used
-    const prefix = s.type === 'digits' ? state.partial : '';
+    const prefix = state.partial;
     const values = [];
     let partial = null, fail = null;
     alternatives(text, meta).forEach((tx, idx) => {
@@ -360,7 +360,7 @@
   function ask(note) {
     const s = step();
     if (s.id === 'pick' && !D.matchScholarships(state.answers).length) return noMatch();
-    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null; state.partial = '';
+    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null; state.partial = ''; clearPartialWait();
     const items = [];
     if (note) items.push({ text: note.text, lang: state.lang });
     if (s.id === 'pick') {
@@ -411,6 +411,24 @@
     }
     ask(note);
   }
+  // Part of a number was heard. If nothing more comes within 5 seconds, say how many were heard and read them back.
+  function armPartialWait() {
+    clearTimeout(partialTimer);
+    partialTimer = setTimeout(partialStall, PARTIAL_WAIT);
+  }
+  function clearPartialWait() { clearTimeout(partialTimer); partialTimer = null; }
+  function partialStall() {
+    partialTimer = null;
+    if (!state.partial || state.phase !== 'ask') return;
+    warn(t('partialStall', { got: state.partial.length, digits: L.spokenDigits(state.partial, state.lang) }));
+  }
+  // "Start this number again": forget what was heard and begin the number from the start.
+  function redoNumber() {
+    clearPartialWait();
+    state.partial = ''; state.note = null; state.heard = '';
+    warn(t('redoMsg'));
+  }
+
   // The state question: the person says or types a state name, or taps one of the buttons.
   function enterStateFree() {
     state.note = null; state.heard = '';
@@ -476,6 +494,7 @@
     const text = String(raw).trim();
     if (!text || state.phase === 'stopped') return;
     stopMic();
+    clearPartialWait();
     state.heard = text;
     if (L.isDanger(text)) return danger();
     // "repeat", "again", "phir se" ...: say the last thing again
@@ -507,6 +526,7 @@
       state.partial = r.partial;
       state.note = { kind: 'info', text: t('partialDigits', { got: r.partial.length, need: s.min === s.max ? s.min : s.min + '-' + s.max }) };
       render();
+      armPartialWait();
       if (meta.source === 'voice') scheduleListen(300);
       return;
     }
@@ -693,7 +713,9 @@
     const noteBox = (n) => '<div class="note ' + n.kind + '" role="status">' + esc(n.text) + '</div>';
     const hear = state.needsTap
       ? '<button class="btn primary" type="button" data-act="hear">🔊 ' + esc(t('hearBtn')) + '</button>' : '';
-    const note = hear + (state.note ? noteBox(state.note) : '');
+    const redo = state.partial && state.phase === 'ask'
+      ? '<p><button class="btn" type="button" data-act="redo">' + esc(t('redoNumber')) + '</button></p>' : '';
+    const note = hear + redo + (state.note ? noteBox(state.note) : '');
     const views = {
       welcome: welcomeHtml, teoff: teOffHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
@@ -732,6 +754,7 @@
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
     else if (act === 'hear') hearPending();
+    else if (act === 'redo') redoNumber();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {

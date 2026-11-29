@@ -52,7 +52,7 @@ const FAKE = `window.__spoken=[]; const fake={speaking:false,cancel(){},resume()
   // a partial number: kept on screen, nothing spoken
   const before = await count();
   await type('98480');
-  assert.ok((await screen()).includes('5 digits so far'), 'partial number shown on screen');
+  assert.ok((await screen()).includes('5 so far'), 'partial number shown on screen');
   assert.strictEqual(await count(), before, 'partial number is not spoken');
   await type('12345');
   assert.ok((await page.textContent('.bigvalue')).includes('98480 12345'), 'the full number is taken');
