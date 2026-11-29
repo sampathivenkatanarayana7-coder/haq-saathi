@@ -36,7 +36,7 @@
     listening: false, speaking: false, auto: false, noSpeech: 0,
     copied: false, lastSpeech: null, partial: '',   // partial: digits said so far (a number said in parts)
     micClosedAt: 0, needsTap: false, pendingSpeech: null, numberSince: 0,
-    nameConfirm: false, voiceIdx: { en: 0, hi: 0 }
+    nameConfirm: false, voiceIdx: { en: 0, hi: 0 }, speakWaits: 0
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -193,7 +193,9 @@
   function startListening() {
     if (!SR) { state.auto = false; return; }
     if (state.listening || state.speaking) return;
-    if (SYN && SYN.speaking) return scheduleListen(300);      // the voice is still speaking: the microphone waits
+    // the voice is still speaking: the microphone waits, but only for a few seconds (some phones keep the flag on)
+    if (SYN && SYN.speaking && state.speakWaits < 10) { state.speakWaits += 1; return scheduleListen(300); }
+    state.speakWaits = 0;
     rec = new SR();
     rec.lang = BCP[state.lang];
     rec.interimResults = true;
