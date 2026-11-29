@@ -30,6 +30,7 @@ node tests/telugu-off.e2e.js            # Telugu chosen at start: not-available 
 node tests/numbers.e2e.js               # number answers by voice (fake microphone): waits for the full number, 15 s rule, wrong number asked again (needs playwright)
 node tests/language.e2e.js             # no Telugu at start, first name confirmed, language changed by button or voice, voice button (needs playwright)
 node tests/finish.e2e.js               # result: how to download, visit the site, copy; start over says thank you (needs playwright)
+node tests/restart.e2e.js              # start over: start screen in the language in use, language buttons shown (needs playwright)
 node tests/state.e2e.js                 # state question: all states, "other" asks for the name, "Did you mean", partial numbers (needs playwright)
 ```
 

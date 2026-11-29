@@ -490,8 +490,10 @@
     state.i = 0; state.answers = {}; state.pending = null; state.candidates = [];
     state.note = null; state.heard = ''; state.copied = false; state.auto = false;
     state.nameConfirm = false; state.partial = ''; state.needsTap = false; state.pendingSpeech = null;
+    const farewell = state.lang;                                  // the thank-you is said in the language in use
+    state.lang = 'en';                                            // the start page is shown in English
     render();
-    speakItems([{ text: t('thanksBye'), lang: state.lang }]);   // the start screen stays, in the current language
+    speakItems([{ text: T.get(farewell, 'thanksBye'), lang: farewell }]);
   }
 
   // ---------- safety ----------
