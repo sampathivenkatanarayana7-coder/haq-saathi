@@ -34,7 +34,9 @@
     lang: 'en', counts: { te: 0, hi: 0, en: 0 },
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
-    copied: false, ttsWarned: false, lastSpeech: null, voiceFailShown: false
+    copied: false, ttsWarned: false, lastSpeech: null, voiceFailShown: false,
+    voiceNote: null, showVoices: false,
+    micClosedAt: 0, lastVoiceError: ''
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -69,6 +71,7 @@
   // and if it still fails the screen says so. The text always stays on screen.
   function speakItems(items, onDone) {
     if (!SYN) { if (onDone) onDone(); return; }
+    stopMic();
     const gen = ++speakGen;
     state.lastSpeech = items;                              // for the Repeat button
     try { SYN.cancel(); SYN.resume(); } catch (e) { /* not supported: speaking just stays off */ }
@@ -86,7 +89,9 @@
       }
       speakChunk(chunks[i++], 0, gen, (ok) => { if (!ok) broken = true; next(); });
     };
-    setTimeout(next, 120);                                 // Chrome can drop a line spoken right after cancel()
+    // Chrome drops speech that starts right after the microphone closes: wait until it has let go.
+    const wait = Math.max(150, 1300 - (Date.now() - state.micClosedAt));
+    setTimeout(next, wait);
   }
   function speakChunk(c, attempt, gen, done) {
     if (gen !== speakGen) return;
@@ -100,24 +105,20 @@
       state.note = { kind: 'warn', text: t('noTts') };
       render();
     }
-    let started = false, finished = false, timer = null;
+    let finished = false, guard = null;
     const finish = (ok) => {
       if (finished) return;
-      finished = true; clearTimeout(timer);
+      finished = true; clearTimeout(guard);
       if (gen !== speakGen) return;
       if (!ok && attempt < 1) return setTimeout(() => speakChunk(c, attempt + 1, gen, done), 400);
       if (!ok) showVoiceFail();
       done(ok);
     };
-    // not started within 3 seconds: stop it and try again once
-    timer = setTimeout(() => { try { SYN.cancel(); } catch (e) { /* ignore */ } finish(false); }, 3000);
-    u.onstart = () => {
-      started = true; clearTimeout(timer);
-      timer = setTimeout(() => finish(true), 15000 + c.text.length * 120);   // never stuck if the end event is missed
-    };
+    guard = setTimeout(() => finish(true), 20000 + c.text.length * 120);   // never stuck if the end event is missed
     u.onend = () => finish(true);
     u.onerror = (e) => {
       if (e && (e.error === 'interrupted' || e.error === 'canceled')) return finish(true);   // our own stop
+      state.lastVoiceError = (e && e.error) || 'unknown';
       finish(false);
     };
     SYN.speak(u);
@@ -127,6 +128,28 @@
     state.voiceFailShown = true;
     state.note = { kind: 'warn', text: t('voiceFail') };
     render();
+  }
+  // Which Telugu / Hindi voices does this device have? Missing ones are told on screen, not hidden.
+  const LANG_WORD = { en: { te: 'Telugu', hi: 'Hindi' }, te: { te: 'తెలుగు', hi: 'హిందీ' }, hi: { te: 'तेलुगु', hi: 'हिंदी' } };
+  function hasVoice(code) {
+    if (!SYN) return false;
+    const want = code.slice(0, 2).toLowerCase();
+    return SYN.getVoices().some((v) => v.lang.replace('_', '-').toLowerCase().startsWith(want));
+  }
+  function computeVoiceNote() {
+    if (!SYN) { state.voiceNote = { kind: 'warn', text: t('noVoice') }; return; }
+    if (!SYN.getVoices().length) { state.voiceNote = { kind: 'warn', text: t('noVoices') }; return; }   // none found (re-checked when voices load)
+    const miss = ['te', 'hi'].filter((l) => !hasVoice(BCP[l]));
+    state.voiceNote = miss.length
+      ? { kind: 'warn', text: miss.map((l) => T.get(state.lang, 'noVoiceLang', { lang: LANG_WORD[state.lang][l] })).join('  ') }
+      : null;
+  }
+  function voiceListHtml() {
+    const list = SYN ? SYN.getVoices() : [];
+    const err = state.lastVoiceError ? '<p class="hint">Last speech error: ' + esc(state.lastVoiceError) + '</p>' : '';
+    if (!list.length) return '<p class="hint">' + esc(t('noVoices')) + '</p>' + err;
+    return '<h3>' + esc(t('voicesFound')) + '</h3><ul class="checklist">' +
+      list.map((v) => '<li>' + esc(v.name) + ' (' + esc(v.lang) + ')</li>').join('') + '</ul>' + err;
   }
   function repeatSpeech() {
     if (state.lastSpeech && state.lastSpeech.length) speakItems(state.lastSpeech, afterSpeech);
@@ -145,6 +168,15 @@
     state.note = { kind: 'warn', text: text };
     render();
     say(text);
+  }
+
+  // Close the microphone before the app speaks or handles an answer (typed, tapped or spoken).
+  function stopMic() {
+    if (rec && state.listening) {
+      try { rec.abort(); } catch (e) { /* already closed */ }
+      state.listening = false;
+    }
+    state.micClosedAt = Date.now();
   }
 
   // ---------- continuous listening ----------
@@ -177,7 +209,7 @@
     };
     rec.onerror = (e) => { error = e.error; };
     rec.onend = () => {
-      state.listening = false; setMic();
+      state.listening = false; state.micClosedAt = Date.now(); setMic();
       if (final) {
         state.noSpeech = 0;
         return handleInput(final.alts[0].t, { source: 'voice', alts: final.alts, conf: final.conf });
@@ -263,6 +295,7 @@
   // ---------- flow ----------
   // Opening: greeting in three languages, then the language question. Starts the voice agent.
   function startIntro() {
+    computeVoiceNote();
     state.stage = 'lang'; state.phase = 'welcome'; state.auto = true; state.noSpeech = 0;
     state.note = { kind: 'info', text: GREETING.map((g) => g.text).join('  ·  ') };
     render();
@@ -384,6 +417,7 @@
     meta = meta || { source: 'typed', alts: [], conf: 0 };
     const text = String(raw).trim();
     if (!text || state.phase === 'stopped') return;
+    stopMic();
     state.heard = text;
     if (L.isDanger(text)) return danger();
     countLang(L.detectLang(text));
@@ -431,6 +465,8 @@
       ? '<button class="btn primary" type="button" data-act="start">' + esc(t('start')) + '</button>' : '';
     return '<section class="hero"><h1 class="brand-big">' + esc(t('brandTitle')) + '</h1>' +
       '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start +
+      '<p><button class="btn link" type="button" data-act="voices">' + esc(t('voiceCheck')) + '</button></p>' +
+      (state.showVoices ? voiceListHtml() : '') +
       '<p class="fine">' + esc(t('sample')) + '</p></section>';
   }
   function nameHtml() {
@@ -553,8 +589,8 @@
     bar.parentElement.setAttribute('aria-valuenow', String(pct()));
     $('#langs').innerHTML = LANGS.map((l) => '<button class="chip" type="button" data-act="lang" data-l="' + l +
       '" aria-pressed="' + (state.lang === l) + '">' + LANG_NAME[l] + '</button>').join('');
-    const note = state.note
-      ? '<div class="note ' + state.note.kind + '" role="status">' + esc(state.note.text) + '</div>' : '';
+    const noteBox = (n) => '<div class="note ' + n.kind + '" role="status">' + esc(n.text) + '</div>';
+    const note = (state.voiceNote ? noteBox(state.voiceNote) : '') + (state.note ? noteBox(state.note) : '');
     const views = {
       welcome: welcomeHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
@@ -580,6 +616,7 @@
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
+    if (act !== 'repeat' && act !== 'voices' && act !== 'lang') stopMic();
     if (act === 'lang') setLangFromChip(b.dataset.l);
     else if (act === 'start') startIntro();
     else if (act === 'choose') toConfirm(b.dataset.v);
@@ -591,6 +628,7 @@
     else if (act === 'copy') copySummary();
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
+    else if (act === 'voices') { state.showVoices = !state.showVoices; computeVoiceNote(); render(); }
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {
@@ -612,8 +650,9 @@
   // small hook so tests and demos can inspect state
   window.__haq = { state: state, handleInput: handleInput };
   if (SYN) {
-    SYN.onvoiceschanged = () => {};
-    SYN.getVoices();                                 // some browsers load voices lazily
+    SYN.onvoiceschanged = () => { computeVoiceNote(); render(); };   // voices load late in some browsers
+    SYN.getVoices();
   }
+  computeVoiceNote();
   render();
 })();

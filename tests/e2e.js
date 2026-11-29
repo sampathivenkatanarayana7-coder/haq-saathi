@@ -29,12 +29,12 @@ const assert = require('assert');
   await type('one');         await type('yes');                                    // pick scholarship 1
   await type('ravi kumar');  await type('yes');
   await type('9 8 4 8 0 1 2');                                                    // too short -> not guessed
-  assert.ok((await page.textContent('.note')).includes('7 digits'));
+  assert.ok((await page.locator('.note').last().textContent()).includes('7 digits'));
   await type('galat hai');                                                  // back one step to name
   assert.ok((await h1()).toLowerCase().includes('full name'));
   await type('ravi kumar');  await type('yes');
   await type('9848012345');  assert.ok((await page.textContent('.bigvalue')).includes('98480 12345')); await type('yes');
-  await type('I need a job'); assert.ok((await page.textContent('.note')).includes('Mee Seva'));
+  await type('I need a job'); assert.ok((await page.locator('.note').last().textContent()).includes('Mee Seva'));
   await type('234567890123'); await type('yes');
   await type('ab123456');    await type('yes');
   await type('123456789012'); await type('yes');

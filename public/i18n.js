@@ -165,6 +165,14 @@
     },
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
+    noVoiceLang: {
+      en: '{lang} voice is not found on this device. The {lang} text is on the screen. To hear it, add a {lang} voice in this device\'s speech settings, then reload the page.',
+      te: 'ఈ పరికరంలో {lang} వాయిస్ లేదు. {lang} అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. వినాలంటే ఈ పరికరం స్పీచ్ సెట్టింగ్స్‌లో {lang} వాయిస్ చేర్చి, పేజీ మళ్ళీ తెరవండి.',
+      hi: 'इस उपकरण में {lang} की आवाज़ नहीं मिली। {lang} लिखा हुआ स्क्रीन पर है। सुनने के लिए इस उपकरण की स्पीच सेटिंग्स में {lang} आवाज़ जोड़िए, फिर पेज दोबारा खोलिए।'
+    },
+    voiceCheck: { en: 'Check voices on this device', te: 'ఈ పరికరంలోని వాయిస్‌లు చూడండి', hi: 'इस उपकरण की आवाज़ें देखें' },
+    voicesFound: { en: 'Voices found on this device', te: 'ఈ పరికరంలో దొరికిన వాయిస్‌లు', hi: 'इस उपकरण में मिली आवाज़ें' },
+    noVoices: { en: 'No voices found on this device.', te: 'ఈ పరికరంలో ఏ వాయిస్ దొరకలేదు.', hi: 'इस उपकरण में कोई आवाज़ नहीं मिली।' },
     voiceFail: {
       en: 'The voice could not speak just now. The text is on the screen. Tap Repeat to hear it again.',
       te: 'ఇప్పుడు వాయిస్ మాట్లాడలేకపోయింది. అక్షరాలు స్క్రీన్‌పై ఉన్నాయి. మళ్ళీ వినడానికి "మళ్ళీ వినండి" నొక్కండి.',
