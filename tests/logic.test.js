@@ -127,3 +127,24 @@ test('scholarship pick: \"first one\" and a keyword work', () => {
   assert.deepStrictEqual(L.matchOptions('merit', opts).length, 1);
 });
 console.log('\nAll ' + passed + ' tests passed.');
+
+test('state names: exact names, short forms and spelling slips', () => {
+  const D = require('../public/data.js');
+  const opts = D.STEPS.find((x) => x.id === 'state').options.filter((o) => o.id !== 'other');
+  assert.strictEqual(opts.length, 36, 'all 28 states and 8 union territories');
+  const ex = (t) => { const r = L.matchState(t, opts); return r.exact && r.ids.length === 1 ? r.ids[0] : null; };
+  assert.strictEqual(ex('Telangana'), 'ts'); assert.strictEqual(ex('I live in Andhra'), 'ap');
+  assert.strictEqual(ex('Uttar Pradesh'), 'up'); assert.strictEqual(ex('Arunachal'), 'ar');
+  assert.strictEqual(ex('Telangna'), 'ts'); assert.strictEqual(ex('Andra Pradesh'), 'ap');
+  assert.strictEqual(ex('Tamil nadu'), 'tn'); assert.strictEqual(ex('Orissa'), 'od');
+  assert.strictEqual(ex('Pondicherry'), 'py');
+  // a near spelling is offered, not decided: exact is false, the closest is first
+  const f = L.matchState('Uttar Pardesh', opts); assert.strictEqual(f.exact, false); assert.strictEqual(f.ids[0], 'up');
+  assert.strictEqual(L.matchState('Ladhak', opts).ids[0], 'la');
+  // unclear words give no state at all
+  assert.strictEqual(L.matchState('Pradesh', opts).ids.length, 0);
+});
+test('state: "other" asks for a name', () => {
+  assert.ok(L.isOtherState('other')); assert.ok(L.isOtherState('doosra')); assert.ok(L.isOtherState('अन्य'));
+  assert.ok(!L.isOtherState('Telangana'));
+});

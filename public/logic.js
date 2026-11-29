@@ -167,6 +167,43 @@
       REPEAT_INDIC.some((w) => n.includes(normalize(w)));
   }
 
+  // ---------- state names: exact names, short forms, spelling slips ----------
+  // Exact: a name is said in the text (\"I live in Telangana\"). Otherwise close spellings (one or two letters off).
+  // Returns {ids, exact}; ids are the best matches, best first (at most 3).
+  function matchState(text, options) {
+    const n = normalize(text, { collapse: true });
+    const padded = ' ' + n + ' ';
+    const exact = options.filter((o) => o.syn.some((x) => {
+      const ns = normalize(x, { collapse: true });
+      return ns && padded.includes(' ' + ns + ' ');
+    })).map((o) => o.id);
+    if (exact.length) return { ids: exact, exact: true };
+    const words = n.split(' ').filter(Boolean);
+    const scored = [];
+    options.forEach((o) => {
+      let best = 99;
+      o.syn.forEach((x) => {
+        const ns = normalize(x, { collapse: true });
+        if (ns.length < 3) return;                       // very short names only match exactly
+        const k = ns.split(' ').length;
+        const allowed = ns.length >= 6 ? 2 : 1;
+        for (let size = Math.max(1, k - 1); size <= k + 1; size++) {
+          for (let i = 0; i + size <= words.length; i++) {
+            const d = lev(words.slice(i, i + size).join(' '), ns);
+            if (d <= allowed && d < best) best = d;
+          }
+        }
+      });
+      if (best < 99) scored.push({ id: o.id, d: best });
+    });
+    scored.sort((a, b) => a.d - b.d);
+    return { ids: scored.slice(0, 3).map((x) => x.id), exact: false };
+  }
+  // \"other\", \"not in the list\", \"doosra\", \"अन्य\" ...: the person wants to say or type a name
+  const OTHER_ASCII = ['other', 'others', 'another', 'not listed', 'not in list', 'not in the list', 'doosra', 'dusra', 'anya'];
+  const OTHER_INDIC = ['अन्य', 'दूसरा', 'दूसरे', 'सूची में नहीं', 'लिस्ट में नहीं'];
+  function isOtherState(text) { return hasAny(text, OTHER_ASCII, OTHER_INDIC); }
+
   // ---------- starting the conversation ----------
   const START = toSet(['start', 'starts', 'started', 'begin', 'go', 'lets', 'chalo', 'shuru', 'cheyyi',
     'cheyandi', 'ok', 'okay', 'sare', 'yes', 'haan', 'ji', 'modalupettu', 'prarambhinchu', 'prarambhinchandi']);
@@ -250,7 +287,7 @@
   const api = {
     normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
     matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
-    isStart, langFromWord, splitChunks, isRepeatCommand
+    isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HaqLogic = api;

@@ -373,6 +373,9 @@
       cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '. ' + c.info[state.lang] + '.', lang: state.lang }));
     }
     items.push({ text: s.q[state.lang], lang: state.lang });
+    if (s.type === 'choice' && s.id !== 'state' && s.id !== 'pick') {
+      items.push({ text: stepOptions(s).map((o) => o.label[state.lang]).join(', ') + '.', lang: state.lang });
+    }
     items.push({ text: t('example', { ex: s.ex[state.lang] }), lang: state.lang });   // only the chosen language
     render();
     speakItems(items, afterSpeech);
@@ -390,9 +393,10 @@
   }
   function toOptions(cands) {
     state.candidates = cands; state.phase = 'options'; state.note = null;
-    const names = cands.map((c) => describe(step(), c.value).spoken).join(', ');
+    const names = cands.map((c) => describe(step(), c.value).spoken);
+    const list = names.length > 1 ? names.slice(0, -1).join(', ') + t('or') + names[names.length - 1] : names[0];
     render();
-    say(t('optionsQ') + ' ' + names);
+    say(t('didYouMean', { list: list }));
   }
   function commit() {
     const s = step();
@@ -406,6 +410,20 @@
       note = { kind: 'info', text: t('formIntro', { name: sch.name[state.lang] }) };
     }
     ask(note);
+  }
+  // The state question: the person says or types a state name, or taps one of the buttons.
+  function enterStateFree() {
+    state.note = null; state.heard = '';
+    render();
+    say(t('stateTypeQ'));
+  }
+  function stateInput(text) {
+    if (L.isOtherState(text)) return enterStateFree();
+    const opts = stepOptions(step()).filter((o) => o.id !== 'other');
+    const r = L.matchState(text, opts);
+    if (!r.ids.length) return warn(t('stateAgain'));
+    if (r.exact && r.ids.length === 1) return toConfirm(r.ids[0]);
+    return toOptions(r.ids.map((id) => ({ value: id })));     // a close spelling: ask, do not decide
   }
   function reject() {            // "galat hai" while confirming: ask the same question again
     state.heard = '';
@@ -479,12 +497,18 @@
     if (L.isBackCommand(text)) return state.phase === 'options' ? reject() : goBack();
 
     const s = step();
+    if (s.id === 'state') return stateInput(text);
     const r = parseStep(s, text, meta);
     if (r.ok) { state.partial = ''; return toConfirm(r.value); }
     if (r.candidates) return toOptions(r.candidates);
-    if (r.partial) {                              // part of a number: ask for the rest, keep what was heard
+    if (r.partial) {
+      // part of a number: keep it, show it, and listen again at once. No speech here: a prompt would
+      // close the microphone while the rest of the number is still being said.
       state.partial = r.partial;
-      return warn(t('partialDigits', { got: r.partial.length, need: s.min === s.max ? s.min : s.min + '-' + s.max }));
+      state.note = { kind: 'info', text: t('partialDigits', { got: r.partial.length, need: s.min === s.max ? s.min : s.min + '-' + s.max }) };
+      render();
+      if (meta.source === 'voice') scheduleListen(300);
+      return;
     }
     return unclear(s, r);
   }
@@ -698,7 +722,7 @@
     if (act !== 'repeat' && act !== 'lang') stopMic();
     if (act === 'lang') { if (state.phase === 'teoff') { setLang(b.dataset.l); askName(); } else setLangFromChip(b.dataset.l); }
     else if (act === 'start') startIntro();
-    else if (act === 'choose') toConfirm(b.dataset.v);
+    else if (act === 'choose') { if (b.dataset.v === 'other') enterStateFree(); else toConfirm(b.dataset.v); }
     else if (act === 'cand') toConfirm(state.candidates[Number(b.dataset.i)].value);
     else if (act === 'yes') commit();
     else if (act === 'no') reject();

@@ -19,6 +19,45 @@
   const keysOf = (id) => KEYS[id] || [];
 
   // ---------- the questions, one per screen ----------
+  // All states and union territories of India. Short names and older names are accepted too.
+  const STATE_LIST = [
+    { id: 'ap', label: { en: 'Andhra Pradesh', te: 'Andhra Pradesh', hi: 'आंध्र प्रदेश' }, syn: ['andhra pradesh', 'andhra', 'andra pradesh', 'ap', 'ఆంధ్రప్రదేశ్', 'ఆంధ్ర', 'ఏపీ', 'आंध्र प्रदेश', 'आंध्र'] },
+    { id: 'ar', label: { en: 'Arunachal Pradesh', te: 'Arunachal Pradesh', hi: 'अरुणाचल प्रदेश' }, syn: ['arunachal pradesh', 'arunachal', 'अरुणाचल प्रदेश', 'अरुणाचल'] },
+    { id: 'as', label: { en: 'Assam', te: 'Assam', hi: 'असम' }, syn: ['assam', 'असम'] },
+    { id: 'br', label: { en: 'Bihar', te: 'Bihar', hi: 'बिहार' }, syn: ['bihar', 'बिहार'] },
+    { id: 'cg', label: { en: 'Chhattisgarh', te: 'Chhattisgarh', hi: 'छत्तीसगढ़' }, syn: ['chhattisgarh', 'chattisgarh', 'chhatisgarh', 'cg', 'छत्तीसगढ़', 'छत्तीसगढ'] },
+    { id: 'ga', label: { en: 'Goa', te: 'Goa', hi: 'गोवा' }, syn: ['goa', 'गोवा'] },
+    { id: 'gj', label: { en: 'Gujarat', te: 'Gujarat', hi: 'गुजरात' }, syn: ['gujarat', 'गुजरात'] },
+    { id: 'hr', label: { en: 'Haryana', te: 'Haryana', hi: 'हरियाणा' }, syn: ['haryana', 'हरियाणा'] },
+    { id: 'hp', label: { en: 'Himachal Pradesh', te: 'Himachal Pradesh', hi: 'हिमाचल प्रदेश' }, syn: ['himachal pradesh', 'himachal', 'हिमाचल प्रदेश', 'हिमाचल'] },
+    { id: 'jh', label: { en: 'Jharkhand', te: 'Jharkhand', hi: 'झारखंड' }, syn: ['jharkhand', 'jharkhad', 'झारखंड', 'झारखण्ड'] },
+    { id: 'ka', label: { en: 'Karnataka', te: 'Karnataka', hi: 'कर्नाटक' }, syn: ['karnataka', 'karnatak', 'कर्नाटक'] },
+    { id: 'kl', label: { en: 'Kerala', te: 'Kerala', hi: 'केरल' }, syn: ['kerala', 'केरल', 'केरला'] },
+    { id: 'mp', label: { en: 'Madhya Pradesh', te: 'Madhya Pradesh', hi: 'मध्य प्रदेश' }, syn: ['madhya pradesh', 'mp', 'मध्य प्रदेश', 'मध्यप्रदेश'] },
+    { id: 'mh', label: { en: 'Maharashtra', te: 'Maharashtra', hi: 'महाराष्ट्र' }, syn: ['maharashtra', 'maharastra', 'महाराष्ट्र'] },
+    { id: 'mn', label: { en: 'Manipur', te: 'Manipur', hi: 'मणिपुर' }, syn: ['manipur', 'मणिपुर'] },
+    { id: 'ml', label: { en: 'Meghalaya', te: 'Meghalaya', hi: 'मेघालय' }, syn: ['meghalaya', 'मेघालय'] },
+    { id: 'mz', label: { en: 'Mizoram', te: 'Mizoram', hi: 'मिज़ोरम' }, syn: ['mizoram', 'मिजोरम', 'मिज़ोरम'] },
+    { id: 'nl', label: { en: 'Nagaland', te: 'Nagaland', hi: 'नागालैंड' }, syn: ['nagaland', 'नागालैंड'] },
+    { id: 'od', label: { en: 'Odisha', te: 'Odisha', hi: 'ओडिशा' }, syn: ['odisha', 'orissa', 'ओडिशा', 'उड़ीसा'] },
+    { id: 'pb', label: { en: 'Punjab', te: 'Punjab', hi: 'पंजाब' }, syn: ['punjab', 'पंजाब'] },
+    { id: 'rj', label: { en: 'Rajasthan', te: 'Rajasthan', hi: 'राजस्थान' }, syn: ['rajasthan', 'राजस्थान'] },
+    { id: 'sk', label: { en: 'Sikkim', te: 'Sikkim', hi: 'सिक्किम' }, syn: ['sikkim', 'सिक्किम'] },
+    { id: 'tn', label: { en: 'Tamil Nadu', te: 'Tamil Nadu', hi: 'तमिलनाडु' }, syn: ['tamil nadu', 'tamilnadu', 'tn', 'तमिलनाडु'] },
+    { id: 'ts', label: { en: 'Telangana', te: 'Telangana', hi: 'तेलंगाना' }, syn: ['telangana', 'telengana', 'telangna', 'ts', 'తెలంగాణ', 'तेलंगाना'] },
+    { id: 'tr', label: { en: 'Tripura', te: 'Tripura', hi: 'त्रिपुरा' }, syn: ['tripura', 'त्रिपुरा'] },
+    { id: 'up', label: { en: 'Uttar Pradesh', te: 'Uttar Pradesh', hi: 'उत्तर प्रदेश' }, syn: ['uttar pradesh', 'up', 'उत्तर प्रदेश', 'यूपी'] },
+    { id: 'ut', label: { en: 'Uttarakhand', te: 'Uttarakhand', hi: 'उत्तराखंड' }, syn: ['uttarakhand', 'uttaranchal', 'उत्तराखंड', 'उत्तराखण्ड'] },
+    { id: 'wb', label: { en: 'West Bengal', te: 'West Bengal', hi: 'पश्चिम बंगाल' }, syn: ['west bengal', 'bengal', 'wb', 'पश्चिम बंगाल', 'बंगाल'] },
+    { id: 'an', label: { en: 'Andaman and Nicobar Islands', te: 'Andaman and Nicobar Islands', hi: 'अंडमान और निकोबार द्वीप समूह' }, syn: ['andaman and nicobar islands', 'andaman nicobar', 'andaman', 'अंडमान', 'अंडमान और निकोबार'] },
+    { id: 'ch', label: { en: 'Chandigarh', te: 'Chandigarh', hi: 'चंडीगढ़' }, syn: ['chandigarh', 'चंडीगढ़', 'चंडीगढ'] },
+    { id: 'dd', label: { en: 'Dadra and Nagar Haveli and Daman and Diu', te: 'Dadra and Nagar Haveli and Daman and Diu', hi: 'दादरा और नगर हवेली और दमन और दीव' }, syn: ['dadra and nagar haveli', 'daman and diu', 'daman', 'diu', 'दमन', 'दीव', 'दादरा'] },
+    { id: 'dl', label: { en: 'Delhi', te: 'Delhi', hi: 'दिल्ली' }, syn: ['delhi', 'new delhi', 'nct of delhi', 'दिल्ली'] },
+    { id: 'jk', label: { en: 'Jammu and Kashmir', te: 'Jammu and Kashmir', hi: 'जम्मू और कश्मीर' }, syn: ['jammu and kashmir', 'jammu', 'kashmir', 'j&k', 'जम्मू', 'कश्मीर', 'जम्मू और कश्मीर'] },
+    { id: 'la', label: { en: 'Ladakh', te: 'Ladakh', hi: 'लद्दाख' }, syn: ['ladakh', 'लद्दाख'] },
+    { id: 'ld', label: { en: 'Lakshadweep', te: 'Lakshadweep', hi: 'लक्षद्वीप' }, syn: ['lakshadweep', 'लक्षद्वीप'] },
+    { id: 'py', label: { en: 'Puducherry', te: 'Puducherry', hi: 'पुडुचेरी' }, syn: ['puducherry', 'pondicherry', 'pondy', 'पुडुचेरी', 'पुदुचेरी'] }
+  ];
   const STEPS = [
     {
       id: 'level', type: 'choice',
@@ -54,13 +93,8 @@
       id: 'state', type: 'choice',
       label: tr('State', 'రాష్ట్రం', 'राज्य'),
       q: tr('Which state do you live in?', 'మీరు ఏ రాష్ట్రంలో ఉంటారు?', 'आप किस राज्य में रहते हैं?'),
-      ex: tr('"Andhra Pradesh" or "Telangana"', '"ఆంధ్రప్రదేశ్" లేదా "తెలంగాణ"', '"आंध्र प्रदेश" या "तेलंगाना"'),
-      options: [
-        { id: 'ap', label: tr('Andhra Pradesh', 'ఆంధ్రప్రదేశ్', 'आंध्र प्रदेश'),
-          syn: ['andhra pradesh', 'andhra', 'ap', 'ఆంధ్రప్రదేశ్', 'ఆంధ్ర', 'ఏపీ', 'आंध्र प्रदेश', 'आंध्र'] },
-        { id: 'ts', label: tr('Telangana', 'తెలంగాణ', 'तेलंगाना'),
-          syn: ['telangana', 'ts', 'tg', 'తెలంగాణ', 'तेलंगाना'] }
-      ]
+      ex: tr('"Telangana" or "Uttar Pradesh"', '"తెలంగాణ" లేదా "ఉత్తరప్రదేశ్"', '"तेलंगाना" या "उत्तर प्रदेश"'),
+      options: STATE_LIST.concat([{ id: 'other', label: tr('Not in the list: say or type it', 'జాబితాలో లేదు: చెప్పండి లేదా టైప్ చేయండి', 'सूची में नहीं: बोलिए या लिखिए'), syn: ['other'] }]),
     },
     {
       id: 'category', type: 'choice',
@@ -244,7 +278,8 @@
       (!s.interests || s.interests.includes(a.interest)) &&
       typeof a.income === 'number' && a.income <= s.maxIncome);
   }
-  function linkFor(item, st) { return item.link[st] || item.link.any || item.link.ap; }
+  const NATIONAL_LINK = 'https://scholarships.gov.in/';
+  function linkFor(item, st) { return item.link[st] || item.link.any || NATIONAL_LINK; }
 
   SCHOLARSHIPS.forEach((x) => { x.keys = keysOf(x.id); });
 

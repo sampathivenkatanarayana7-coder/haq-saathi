@@ -159,6 +159,22 @@
       hi: 'प्रोटोटाइप। यह PDF कुछ जमा नहीं करता। आवेदन आधिकारिक साइट पर ही कीजिए।'
     },
     brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
+    stateTypeQ: {
+      en: 'Please say or type the name of your state.',
+      te: 'దయచేసి మీ రాష్ట్రం పేరు చెప్పండి లేదా టైప్ చేయండి.',
+      hi: 'कृपया अपने राज्य का नाम बोलिए या लिखिए।'
+    },
+    stateAgain: {
+      en: 'I did not find that state. Please say the name again, for example Telangana, or tap a state.',
+      te: 'ఆ రాష్ట్రం దొరకలేదు. దయచేసి మళ్ళీ పేరు చెప్పండి, ఉదాహరణకు తెలంగాణ, లేదా ఒక రాష్ట్రం నొక్కండి.',
+      hi: 'वह राज्य नहीं मिला। कृपया नाम फिर से बोलिए, जैसे तेलंगाना, या कोई राज्य दबाइए।'
+    },
+    didYouMean: {
+      en: 'Did you mean {list}? Tap one, or say it again.',
+      te: 'మీరు {list} అనుకున్నారా? ఒకటి నొక్కండి, లేదా మళ్ళీ చెప్పండి.',
+      hi: 'क्या आपका मतलब {list} है? एक दबाइए, या फिर से बोलिए।'
+    },
+    or: { en: ' or ', te: ' లేదా ', hi: ' या ' },
     partialDigits: {
       en: 'I have {got} digits so far. The number needs {need} digits in all. Please say the rest.',
       te: 'ఇప్పటికి {got} అంకెలు వచ్చాయి. మొత్తం {need} అంకెలు కావాలి. మిగిలినవి చెప్పండి.',
