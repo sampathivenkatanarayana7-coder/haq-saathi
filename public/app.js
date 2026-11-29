@@ -489,21 +489,27 @@
     return unclear(s, r);
   }
   // Telugu was chosen at the start: a full screen says it is not available (API key needed).
+  // The message is on screen in Telugu, Hindi and English; it is spoken in English and Hindi, then asks to choose.
   function teOffScreen() {
     state.phase = 'teoff'; state.stage = 'teoff'; state.lang = 'en'; state.note = null;
     render();
     speakItems([
       { text: T.get('en', 'teOff'), lang: 'en' },
       { text: T.get('en', 'selectLang'), lang: 'en' },
+      { text: T.get('hi', 'teOff'), lang: 'hi' },
       { text: T.get('hi', 'selectLang'), lang: 'hi' }
     ], afterSpeech);
   }
   function teOffHtml() {
     return '<section><p class="eyebrow">' + esc(T.get('en', 'teOffTitle')) + '</p>' +
       '<h1>' + esc(T.get('en', 'teOffTitle')) + '</h1>' +
+      '<p class="lead"><strong>' + esc(T.get('hi', 'teOffTitle')) + '</strong></p>' +
+      '<p class="lead"><strong>' + esc(T.get('te', 'teOffTitle')) + '</strong></p>' +
       '<p class="lead">' + esc(T.get('en', 'teOff')) + '</p>' +
+      '<p class="lead">' + esc(T.get('hi', 'teOff')) + '</p>' +
       '<p class="lead">' + esc(T.get('te', 'teOff')) + '</p>' +
-      '<p class="hint">' + esc(T.get('te', 'selectLang')) + '</p>' +
+      '<p class="hint">' + esc(T.get('en', 'selectLang')) + '</p>' +
+      '<p class="hint">' + esc(T.get('hi', 'selectLang')) + '</p>' +
       '<div class="row">' +
       '<button class="btn primary" type="button" data-act="lang" data-l="en">English</button>' +
       '<button class="btn primary" type="button" data-act="lang" data-l="hi">हिन्दी</button></div></section>';

@@ -188,8 +188,8 @@
       hi: 'कृपया अंग्रेज़ी या हिंदी बोलिए।'
     },
     langAsk: {
-      en: 'Which language do you prefer: English or Hindi?',
-      hi: 'आप कौन सी भाषा चाहेंगे: अंग्रेज़ी या हिंदी?'
+      en: 'Which language do you prefer: English, Hindi, or Telugu?',
+      hi: 'आप कौन सी भाषा चाहेंगे: अंग्रेज़ी, हिंदी या तेलुगु?'
     },
     selectLang: {
       en: 'Please select English or Hindi.',
@@ -199,7 +199,8 @@
     teOffTitle: { en: 'Telugu is not available', te: 'తెలుగు అందుబాటులో లేదు', hi: 'तेलुगु उपलब्ध नहीं है' },
     teOff: {
       en: 'Telugu is not enabled in this prototype. The browser on this device cannot hear or speak Telugu, and Telugu needs an API key. We will continue in English or Hindi.',
-      te: 'ఈ ప్రోటోటైప్‌లో తెలుగు ఇంకా ఎనేబుల్ కాలేదు. ఈ పరికర బ్రౌజర్ తెలుగును వినలేదు, మాట్లాడలేదు, దీనికి API key కావాలి. మనం ఇంగ్లీష్ లేదా హిందీలో కొనసాగిద్దాం.'
+      te: 'ఈ ప్రోటోటైప్‌లో తెలుగు ఇంకా ఎనేబుల్ కాలేదు. ఈ పరికర బ్రౌజర్ తెలుగును వినలేదు, మాట్లాడలేదు, దీనికి API key కావాలి. మనం ఇంగ్లీష్ లేదా హిందీలో కొనసాగిద్దాం.',
+      hi: 'इस प्रोटोटाइप में तेलुगु अभी चालू नहीं है। इस उपकरण का ब्राउज़र तेलुगु न सुन सकता है, न बोल सकता है, और इसके लिए API key चाहिए। हम अंग्रेज़ी या हिंदी में आगे बढ़ेंगे।'
     }
   };
 
