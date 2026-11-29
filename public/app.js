@@ -121,18 +121,18 @@
         done(ok);
       };
       const endGuard = () => { clearTimeout(timer); timer = setTimeout(() => finish(true), 20000 + len * 120); };
-      // did it start within 2.5 seconds?
+      // did it start within 5 seconds? Phones can be slow to start speaking, so a line that is still starting is not cancelled.
       timer = setTimeout(() => {
         if (settled) return;
         if (!started && SYN.speaking) { started = true; return endGuard(); }   // it is speaking; the start event came late
         if (!started) {
           settled = true; inFlight.delete(u);
-          try { SYN.cancel(); } catch (e) { /* ignore */ }
           if (n < 2) return setTimeout(() => attempt(n + 1), 200);
+          try { SYN.cancel(); } catch (e) { /* ignore */ }
           return done(false);
         }
         endGuard();
-      }, 2500);
+      }, 5000);
       u.onstart = () => { started = true; endGuard(); };
       u.onend = () => finish(true);
       u.onerror = (e) => {
@@ -193,6 +193,7 @@
   function startListening() {
     if (!SR) { state.auto = false; return; }
     if (state.listening || state.speaking) return;
+    if (SYN && SYN.speaking) return scheduleListen(300);      // the voice is still speaking: the microphone waits
     rec = new SR();
     rec.lang = BCP[state.lang];
     rec.interimResults = true;
