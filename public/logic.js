@@ -204,6 +204,16 @@
   const OTHER_INDIC = ['अन्य', 'दूसरा', 'दूसरे', 'सूची में नहीं', 'लिस्ट में नहीं'];
   function isOtherState(text) { return hasAny(text, OTHER_ASCII, OTHER_INDIC); }
 
+  // ---------- switching the language by voice: "change to Hindi", "English ko change karo" ----------
+  const CHANGE_ASCII = ['change', 'switch', 'karo', 'kar do', 'karo na', 'badlo', 'badal do', 'chenge'];
+  const CHANGE_INDIC = ['बदलो', 'बदल दो', 'बदलिए', 'बदलें', 'बदल', 'चेंज', 'स्विच', 'करो', 'कर दो'];
+  // The language named in a request to change it (\"hi\", \"en\", \"te\"), or null when the text is not such a request.
+  function langSwitch(text) {
+    const lg = langFromWord(text);
+    if (!lg) return null;
+    return hasAny(text, CHANGE_ASCII, CHANGE_INDIC) ? lg : null;
+  }
+
   // ---------- starting the conversation ----------
   const START = toSet(['start', 'starts', 'started', 'begin', 'go', 'lets', 'chalo', 'shuru', 'cheyyi',
     'cheyandi', 'ok', 'okay', 'sare', 'yes', 'haan', 'ji', 'modalupettu', 'prarambhinchu', 'prarambhinchandi']);
@@ -287,7 +297,7 @@
   const api = {
     normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
     matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
-    isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState
+    isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState, langSwitch
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HaqLogic = api;

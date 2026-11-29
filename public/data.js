@@ -149,10 +149,12 @@
       ex: tr('"2 3 4 5 6 7 8 9 0 1 2 3"', '"2 3 4 5 6 7 8 9 0 1 2 3"', '"2 3 4 5 6 7 8 9 0 1 2 3"')
     },
     {
-      id: 'cert', type: 'id', min: 6, max: 20, valid: /^[A-Z0-9]{6,20}$/,
+      id: 'cert', type: 'digits', min: 6, max: 10, group: 5, valid: /^\d{6,10}$/,
       label: tr('Income certificate no.', 'ఆదాయ ధృవీకరణ పత్రం నం.', 'आय प्रमाणपत्र नं.'),
-      q: tr('Say or type your income certificate number.', 'మీ ఆదాయ ధృవీకరణ పత్రం నంబర్ చెప్పండి లేదా టైప్ చేయండి.', 'अपना आय प्रमाणपत्र नंबर बोलिए या टाइप कीजिए।'),
-      ex: tr('"A B 1 2 3 4 5 6"', '"A B 1 2 3 4 5 6"', '"A B 1 2 3 4 5 6"')
+      q: tr('Say your income certificate number, digit by digit. For testing, any 6 to 10 digits.',
+        'Say your income certificate number, digit by digit. For testing, any 6 to 10 digits.',
+        'अपना आय प्रमाणपत्र नंबर एक-एक अंक बोलिए। परीक्षण के लिए 6 से 10 अंक कोई भी।'),
+      ex: tr('"1 2 3 4 5 6"', '"1 2 3 4 5 6"', '"1 2 3 4 5 6"')
     },
     {
       id: 'bank', type: 'digits', min: 9, max: 18, group: 4, valid: /^\d{9,18}$/,

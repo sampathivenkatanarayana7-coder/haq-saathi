@@ -195,6 +195,10 @@
       te: 'దయచేసి మొత్తం నంబర్ మొదటి నుంచి మళ్ళీ చెప్పండి, లేదా కింద టైప్ చేయండి.',
       hi: 'कृपया पूरा नंबर शुरू से फिर बोलिए, या नीचे लिखिए।'
     },
+    changeVoice: { en: 'Change voice', te: 'వాయిస్ మార్చు', hi: 'आवाज़ बदलें' },
+    voiceChanged: { en: 'This is my new voice.', te: 'ఇది నా కొత్త వాయిస్.', hi: 'यह मेरी नई आवाज़ है।' },
+    voiceOne: { en: 'This device has only one voice for this language.', te: 'ఈ పరికరంలో ఈ భాషకు ఒకే వాయిస్ ఉంది.', hi: 'इस उपकरण में इस भाषा की एक ही आवाज़ है।' },
+    nameLbl: { en: 'First name', te: 'మొదటి పేరు', hi: 'पहला नाम' },
     partialDigits: {
       en: 'I have {got} so far. The number needs {need} in all. Please say the rest.',
       te: 'ఇప్పటికి {got} వచ్చాయి. మొత్తం {need} కావాలి. మిగిలినవి చెప్పండి.',

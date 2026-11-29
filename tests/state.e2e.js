@@ -20,7 +20,7 @@ const FAKE = `window.__spoken=[]; const fake={speaking:false,cancel(){},resume()
   const screen = () => page.textContent('#screen');
   const count = () => page.evaluate(() => window.__spoken.length);
   await page.click('[data-act=start]'); await page.waitForTimeout(4000);
-  await type('english'); await type('ravi kumar');
+  await type('english'); await type('ravi kumar'); await type('yes');
   await type('inter'); await type('yes'); await type('engineering'); await type('yes');
   // at the state question
   assert.ok((await screen()).includes('Which state do you live in?'), 'state question is shown');

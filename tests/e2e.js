@@ -19,7 +19,7 @@ const assert = require('assert');
   const h1 = async () => (await page.textContent('h1')).trim();
   assert.ok((await h1()).includes('Haq Saathi'));
   await page.click('[data-act=start]');
-  await type('english');     await type('ravi kumar');   // language, then first name
+  await type('english');     await type('ravi kumar'); await type('yes');   // language, first name, confirmed
   await type('inter');       assert.ok((await h1()).includes('right')); await type('yes');
   await type('engineering'); await type('yes');
   await type('telangana');   await type('haan');
@@ -36,7 +36,7 @@ const assert = require('assert');
   await type('9848012345');  assert.ok((await page.textContent('.bigvalue')).includes('98480 12345')); await type('yes');
   await type('I need a job'); assert.ok((await page.locator('.note').last().textContent()).includes('Mee Seva'));
   await type('234567890123'); await type('yes');
-  await type('ab123456');    await type('yes');
+  await type('123456');      await type('yes');
   await type('123456789012'); await type('yes');
   assert.ok((await h1()).includes('form is ready'));
   assert.ok((await page.textContent('dl.summary')).includes('98480 12345'));

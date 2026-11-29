@@ -10,7 +10,6 @@
   const LANG_NAME = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
   // Greeting: Namaste / Namaskar / Welcome, in each language.
   const GREETING = [
-    { lang: 'te', text: 'నమస్తే. నమస్కారం. స్వాగతం.' },
     { lang: 'hi', text: 'नमस्ते। नमस्कार। स्वागत है।' },
     { lang: 'en', text: 'Namaste. Namaskar. Welcome.' }
   ];
@@ -36,7 +35,8 @@
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
     copied: false, lastSpeech: null, partial: '',   // partial: digits said so far (a number said in parts)
-    micClosedAt: 0, needsTap: false, pendingSpeech: null, numberSince: 0
+    micClosedAt: 0, needsTap: false, pendingSpeech: null, numberSince: 0,
+    nameConfirm: false, voiceIdx: { en: 0, hi: 0 }
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
@@ -57,10 +57,15 @@
   }
 
   // ---------- speaking (queued, in short pieces, so long lists are read to the end) ----------
+  function voicesFor(prefix) {
+    if (!SYN) return [];
+    return SYN.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(prefix));
+  }
   function pickVoice(code) {
-    const voices = SYN.getVoices();
-    return voices.find((v) => v.lang.replace('_', '-') === code) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(code.slice(0, 2))) || null;
+    const want = code.slice(0, 2).toLowerCase();
+    const list = voicesFor(want);
+    if (!list.length) return null;
+    return list[(state.voiceIdx[want] || 0) % list.length];
   }
   // Speaks a list of {text, lang} items in order. Same path as the greeting.
   // If a line does not start by itself, the screen shows a "Tap to hear" button. Tapping it speaks
@@ -367,7 +372,7 @@
   }
   // After a language is chosen: ask the first name, in that language.
   function askName() {
-    state.phase = 'name'; state.stage = 'name'; state.note = null;
+    state.phase = 'name'; state.stage = 'name'; state.note = null; state.nameConfirm = false;
     render();
     say(t('nameQ'));
   }
@@ -376,7 +381,7 @@
     const clean = text.replace(/\s+/g, ' ').replace(NAME_PREFIX, '').replace(/[.!?,]+$/, '').trim();
     if (clean.length < 2 || clean.length > 30 || /\d/.test(clean)) return warn(t('nameAgain'));
     state.firstName = L.titleCase(clean);
-    beginQuestions();
+    nameConfirmAsk();
   }
   function beginQuestions() {
     state.i = 0; state.answers = {}; state.heard = ''; state.auto = true;
@@ -424,6 +429,7 @@
     say(t('didYouMean', { list: list }));
   }
   function commit() {
+    if (state.nameConfirm) return nameYes();
     const s = step();
     state.answers[s.id] = state.pending.value;
     state.pending = null; state.heard = '';
@@ -457,6 +463,7 @@
     return toOptions(r.ids.map((id) => ({ value: id })));     // a close spelling: ask, do not decide
   }
   function reject() {            // "galat hai" while confirming: ask the same question again
+    if (state.nameConfirm) return nameNo();
     state.heard = '';
     ask({ kind: 'info', text: t('retryNote') });
   }
@@ -511,6 +518,13 @@
     if (L.isDanger(text)) return danger();
     // "repeat", "again", "phir se" ...: say the last thing again
     if (L.isRepeatCommand(text) && state.lastSpeech && state.phase !== 'stopped') return repeatSpeech();
+    // "change to Hindi", "English ko change karo": the language changes and the screen is said again in it
+    const sw = L.langSwitch(text);
+    if (sw && !['welcome', 'teoff'].includes(state.phase)) {
+      if (sw === 'te') return render();                // Telugu is not available: nothing is said mid-form
+      setLang(sw);
+      return replayCurrent();
+    }
 
     if (state.phase === 'welcome') return handleWelcome(text);
     if (state.phase === 'name') return handleName(text);
@@ -590,6 +604,44 @@
     warn(t('confirmHint'));
   }
 
+  // ---------- first name: read back and confirmed ----------
+  function nameConfirmAsk() {
+    state.phase = 'confirm'; state.nameConfirm = true; state.pending = null; state.note = null;
+    render();
+    say(t('confirmQ', { v: t('nameLbl') + ': ' + state.firstName }));
+  }
+  function nameYes() { state.nameConfirm = false; beginQuestions(); }
+  function nameNo() { state.nameConfirm = false; state.firstName = ''; askName(); }
+  function nameConfirmHtml() {
+    return '<section><p class="eyebrow">' + esc(t('nameLbl')) + '</p><h1>' + esc(t('confirmTitle')) + '</h1>' +
+      '<p class="bigvalue">' + esc(state.firstName) + '</p>' +
+      '<div class="row"><button class="btn primary" type="button" data-act="yes">' + esc(t('yes')) + '</button>' +
+      '<button class="btn" type="button" data-act="no">' + esc(t('no')) + '</button></div></section>';
+  }
+
+  // ---------- language changed (button or voice): the voice mode stops, and the screen is said again from its start ----------
+  function replayCurrent() {
+    stopSpeaking(); stopMic(); clearTimeout(listenTimer);
+    state.needsTap = false; state.pendingSpeech = null; state.noSpeech = 0;
+    switch (state.phase) {
+      case 'name': return askName();
+      case 'ask': return ask();
+      case 'confirm': return state.nameConfirm ? nameConfirmAsk() : toConfirm(state.pending.value);
+      case 'options': return toOptions(state.candidates);
+      case 'summary': return finish();
+      case 'nomatch': return noMatch();
+      default: return render();          // welcome, teoff, stopped: the text changes at once
+    }
+  }
+  // The voice button: the next voice of the current language, with a short sample; then the screen is said again.
+  function changeVoice() {
+    const want = BCP[state.lang].slice(0, 2);
+    const count = voicesFor(want).length;
+    stopSpeaking(); stopMic();
+    if (count > 1) state.voiceIdx[want] = ((state.voiceIdx[want] || 0) + 1) % count;
+    speakItems([{ text: t(count > 1 ? 'voiceChanged' : 'voiceOne'), lang: state.lang }], () => replayCurrent());
+  }
+
   // ---------- rendering ----------
   function pct() {
     if (state.phase === 'summary') return 100;
@@ -639,6 +691,7 @@
     return h + '</section>';
   }
   function confirmHtml() {
+    if (state.nameConfirm) return nameConfirmHtml();
     const d = describe(step(), state.pending.value);
     return '<section><p class="eyebrow">' + esc(t('stepOf', { n: state.i + 1, total: D.STEPS.length })) + '</p>' +
       '<h1>' + esc(t('confirmTitle')) + '</h1><p class="bigvalue">' + esc(d.display) + '</p>' +
@@ -744,13 +797,14 @@
     input.placeholder = t('typePlaceholder');
     $('#sendBtn').textContent = t('send');
     $('#repeatBtn').textContent = t('repeat');
+    $('#voiceBtn').textContent = t('changeVoice');
     const s = state.phase === 'ask' || state.phase === 'options' ? step() : null;
     input.inputMode = s && (s.type === 'digits' || s.type === 'amount') ? 'numeric' : 'text';
     setMic();
     renderHeard();
   }
   // Language chips switch the interface and the reply language at once.
-  function setLangFromChip(l) { setLang(l); }
+  function setLangFromChip(l) { setLang(l); replayCurrent(); }
 
   // ---------- events ----------
   document.addEventListener('click', (e) => {
@@ -770,6 +824,7 @@
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
     else if (act === 'hear') hearPending();
+    else if (act === 'voice') changeVoice();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {

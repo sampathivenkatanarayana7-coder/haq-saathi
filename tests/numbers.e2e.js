@@ -52,7 +52,7 @@ const FAKE = `
   const sayAfterListening = async (t, f) => { for (let i = 0; i < 40; i++) { if (await say(t, f)) return; await page.waitForTimeout(250); } throw new Error('microphone never opened'); };
 
   await page.click('[data-act=start]'); await page.waitForTimeout(4000);
-  await type('english'); await type('ravi kumar');
+  await type('english'); await type('ravi kumar'); await type('yes');
   await type('inter'); await type('yes'); await type('engineering'); await type('yes');
   await type('telangana'); await type('yes'); await type('B C'); await type('yes');
   await type('2 lakh'); await type('yes'); await type('one'); await type('yes');
@@ -87,15 +87,15 @@ const FAKE = `
   assert.ok((await page.textContent('.bigvalue')).includes('2345 6789 0123'), 'the full Aadhaar is taken');
   await type('yes'); await page.waitForTimeout(2000);
 
-  // 4. (income certificate, letters and digits) the browser stops listening in the middle: the part is kept
+  // 4. (income certificate, digits 6 to 10) the browser stops listening in the middle: the part is kept
   assert.ok((await screen()).toLowerCase().includes('certificate'), 'at the income certificate question');
-  await sayAfterListening('A B', true);
+  await sayAfterListening('1 2 3', true);
   await page.evaluate(() => window.__endSession());
   await page.waitForTimeout(1200);
   assert.ok((await screen()).includes('so far'), 'a part is still kept after the browser stops listening');
-  await sayAfterListening('1 2 3 4', true);
+  await sayAfterListening('4 5 6', true);
   await page.waitForTimeout(1600);
-  assert.ok((await page.textContent('.bigvalue')).includes('A B 1 2 3 4'), 'the rest completes the certificate number');
+  assert.ok(((await page.textContent('.bigvalue')) || '').replace(/\s/g, '').includes('123456'), 'the rest completes the certificate number');
   await type('yes'); await page.waitForTimeout(2000);
 
   // 5. bank number: too many digits is said to be wrong and asked again from the start

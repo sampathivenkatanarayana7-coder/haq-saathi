@@ -42,7 +42,7 @@ const FAKE_SPEECH = `
   await page.waitForTimeout(400);
   await type('english');
   const beforeName = (await spoken()).length;
-  await type('ravi kumar');
+  await type('ravi kumar'); await type('yes');
   await page.waitForTimeout(1200);          // greeting plus the first question take a little longer to speak
   const afterName = (await spoken()).slice(beforeName);
   assert.ok(afterName.length >= 2, 'the name, then the first question, is spoken');
