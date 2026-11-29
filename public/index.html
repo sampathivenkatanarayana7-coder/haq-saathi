@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Haq Saathi: Scholarship Helper</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #111111;
+    --muted: #444444;
+    --primary: #0a3fa8;
+    --primary-text: #ffffff;
+    --border: #222222;
+    --soft: #eef3ff;
+    --ok: #0b6b2e;
+    --warn: #8a4b00;
+    --danger: #a10000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 19px;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--primary);
+    color: var(--primary-text);
+    padding: 16px 20px;
+  }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; font-size: 15px; opacity: 0.95; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px; }
+  .progress-wrap { margin-bottom: 8px; }
+  .progress-label { font-size: 16px; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar {
+    height: 14px; background: #d9d9d9; border-radius: 8px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: var(--primary); transition: width 0.3s;
+  }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 15px; color: var(--muted); }
+  .steps span { padding: 4px 10px; border: 2px solid #bbbbbb; border-radius: 16px; }
+  .steps span.active { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+  .steps span.done { border-color: var(--ok); color: var(--ok); }
+  .card {
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+    background: #fff;
+  }
+  h2 { font-size: 26px; margin: 0 0 10px; }
+  h3 { font-size: 21px; margin: 0 0 8px; }
+  .question { font-size: 24px; font-weight: 700; margin: 0 0 10px; }
+  .hint { color: var(--muted); font-size: 17px; margin: 0 0 14px; }
+  .explain {
+    background: var(--soft); border-left: 6px solid var(--primary);
+    padding: 12px 14px; border-radius: 8px; margin: 10px 0 14px; font-size: 18px;
+  }
+  .suggest { color: var(--ok); font-weight: 700; }
+  button {
+    font: inherit;
+    font-size: 19px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    border: 2px solid var(--primary);
+    background: #fff;
+    color: var(--primary);
+    cursor: pointer;
+    min-height: 52px;
+    margin: 4px 4px 4px 0;
+  }
+  button.primary { background: var(--primary); color: var(--primary-text); }
+  button.mic {
+    width: 100%;
+    min-height: 90px;
+    font-size: 22px;
+    font-weight: 700;
+    border-radius: 16px;
+    background: var(--primary);
+    color: #fff;
+  }
+  button.mic.listening { background: var(--danger); border-color: var(--danger); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid #ffb400; outline-offset: 2px; }
+  input[type=text], input[type=number], select {
+    font: inherit;
+    font-size: 20px;
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: #fff;
+    color: var(--text);
+  }
+  .heard {
+    background: #f5f5f5; border: 2px dashed #888; border-radius: 10px;
+    padding: 10px 12px; min-height: 48px; font-size: 18px; margin: 10px 0;
+  }
+  .notice { font-size: 16px; color: var(--warn); margin: 8px 0; }
+  .error { font-size: 17px; color: var(--danger); margin: 8px 0; font-weight: 700; }
+  .option-list { display: grid; gap: 10px; }
+  .option-list button { text-align: left; width: 100%; margin: 0; }
+  .match { border: 2px solid var(--border); border-radius: 12px; padding: 14px; }
+  .match p { margin: 4px 0; font-size: 17px; }
+  .tag {
+    display: inline-block; font-size: 14px; padding: 2px 8px; border-radius: 10px;
+    border: 1px solid var(--muted); color: var(--muted); margin-right: 4px;
+  }
+  .verify { font-size: 15px; color: var(--warn); }
+  .review-row { border-bottom: 1px solid #bbbbbb; padding: 8px 0; font-size: 18px; }
+  .review-row strong { display: inline-block; min-width: 200px; }
+  .checklist li { font-size: 18px; margin-bottom: 6px; }
+  .sr-only { position: absolute; left: -9999px; }
+  footer { text-align: center; font-size: 14px; color: var(--muted); padding: 20px; }
+  .help-line { font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Haq Saathi</h1>
+  <p>Find a scholarship and fill its form by voice or text</p>
+</header>
+
+<main>
+  <div class="progress-wrap">
+    <div class="progress-label" id="progressLabel">Step 1 of 5</div>
+    <div class="progress-bar" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+  <div class="steps" id="stepsBar" aria-label="Steps">
+    <span data-step="0">1 Start</span>
+    <span data-step="1">2 About you</span>
+    <span data-step="2">3 Matches</span>
+    <span data-step="3">4 Fill form</span>
+    <span data-step="4">5 Review</span>
+  </div>
+
+  <div id="app" aria-live="polite"></div>
+
+  <div class="card" id="voiceCard" style="display:none">
+    <h3>Voice</h3>
+    <p class="hint" id="voiceHint"></p>
+    <button class="mic" id="micBtn" type="button">Tap and speak</button>
+    <div class="heard" id="heardBox" aria-live="polite">Words the app heard will appear here.</div>
+    <p class="notice" id="voiceNotice"></p>
+  </div>
+
+  <div class="card" id="textCard">
+    <h3>Type instead</h3>
+    <p class="hint">If voice does not work, type your answer here and press Send.</p>
+    <input type="text" id="typeInput" placeholder="Type your answer" aria-label="Type your answer" />
+    <button class="primary" id="sendBtn" type="button">Send</button>
+    <button id="wrongBtn" type="button">galat hai / wrong</button>
+  </div>
+</main>
+
+<footer>
+  <p>Sample data only. Check every scheme on its official portal before you apply.</p>
+  <p class="help-line">Emergency: 112 (all emergencies) and 100 (police). Free legal aid: NALSA helpline 15100.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Seeded sample data (verify each on the official site) ----------
+  const SCHOLARSHIPS = [
+    {
+      id: "post-matric-sc",
+      name: "Post Matric Scholarship for SC students (sample)",
+      minClass: "10th",
+      category: "SC",
+      maxIncome: 250000,
+      note: "Verify the amount, income limit and dates on scholarships.gov.in.",
+      fields: [
+        { key: "fullName", label: "Full name", explain: "Your name exactly as in your Aadhaar card or school certificate.", type: "text" },
+        { key: "fatherName", label: "Father's name", explain: "Your father's full name as in your school records.", type: "text" },
+        { key: "category", label: "Caste category", explain: "Your social category, such as SC, ST, OBC, EWS or General. Use the one on your caste certificate.", type: "choice", options: ["SC", "ST", "OBC", "EWS", "General"], suggestFrom: "category" },
+        { key: "income", label: "Annual family income (in rupees)", explain: "The total yearly income of your family from all sources, as shown on your income certificate.", type: "number", suggestFrom: "income" },
+        { key: "state", label: "State of residence", explain: "The state where your family lives, as on your domicile certificate.", type: "text", suggestFrom: "state" },
+        { key: "bank", label: "Bank account type", explain: "Use a savings account linked to your Aadhaar. Do not share the account number in this demo.", type: "text" }
+      ]
+    },
+    {
+      id: "post-matric-st",
+      name: "Post Matric Scholarship for ST students (sample)",
+      minClass: "10th",
+      category: "ST",
+      maxIncome: 250000,
+      note: "Verify the amount, income limit and dates on scholarships.gov.in.",
+      fields: [
+        { key: "fullName", label: "Full name", explain: "Your name exactly as in your Aadhaar card or school certificate.", type: "text" },
+        { key: "fatherName", label: "Father's name", explain: "Your father's full name as in your school records.", type: "text" },
+        { key: "category", label: "Caste category", explain: "Your social category. For this scholarship it is usually ST.", type: "choice", options: ["SC", "ST", "OBC", "EWS", "General"], suggestFrom: "category" },
+        { key: "income", label: "Annual family income (in rupees)", explain: "The total yearly income of your family from all sources.", type: "number", suggestFrom: "income" },
+        { key: "state", label: "State of residence", explain: "The state where your family lives, as on your domicile certificate.", type: "text", suggestFrom: "state" }
+      ]
+    },
+    {
+      id: "pm-yasasvi-obc",
+      name: "PM YASASVI scholarship for OBC students (sample)",
+      minClass: "10th",
+      category: "OBC",
+      maxIncome: 250000,
+      note: "Verify eligibility and dates on the official scholarship portal.",
+      fields: [
+        { key: "fullName", label: "Full name", explain: "Your name exactly as in your Aadhaar card or school certificate.", type: "text" },
+        { key: "fatherName", label: "Father's name", explain: "Your father's full name as in your school records.", type: "text" },
+        { key: "category", label: "Caste category", explain: "Your social category. For this scholarship it is usually OBC.", type: "choice", options: ["SC", "ST", "OBC", "EWS", "General"], suggestFrom: "category" },
+        { key: "income", label: "Annual family income (in rupees)", explain: "Total yearly income of your family from all sources.", type: "number", suggestFrom: "income" },
+        { key: "state", label: "State of residence", explain: "The state where your family lives.", type: "text", suggestFrom: "state" }
+      ]
+    },
+    {
+      id: "state-fee-reimbursement",
+      name: "State fee reimbursement scheme (sample)",
+      minClass: "10th",
+      category: "any",
+      maxIncome: 100000,
+      note: "Each state sets its own rules. Verify on your state's scholarship portal.",
+      fields: [
+        { key: "fullName", label: "Full name", explain: "Your name exactly as in your school or college certificate.", type: "text" },
+        { key: "fatherName", label: "Father's name", explain: "Your father's full name.", type: "text" },
+        { key: "income", label: "Annual family income (in rupees)", explain: "Total yearly family income from all sources, as on the income certificate.", type: "number", suggestFrom: "income" },
+        { key: "state", label: "State of residence", explain: "The state where your family lives.", type: "text", suggestFrom: "state" }
+      ]
+    },
+    {
+      id: "central-higher-studies",
+      name: "Central sector scholarship for students after Inter (sample)",
+      minClass: "Inter",
+      category: "any",
+      maxIncome: 800000,
+      note: "Verify eligibility, marks needed and dates on scholarships.gov.in.",
+      fields: [
+        { key: "fullName", label: "Full name", explain: "Your name exactly as in your Inter certificate.", type: "text" },
+        { key: "fatherName", label: "Father's name", explain: "Your father's full name.", type: "text" },
+        { key: "income", label: "Annual family income (in rupees)", explain: "Total yearly family income from all sources.", type: "number", suggestFrom: "income" },
+        { key: "state", label: "State of residence", explain: "The state where your family lives.", type: "text", suggestFrom: "state" }
+      ]
+    }
+  ];
+
+  const CLASS_OPTIONS = ["10th", "Inter", "Degree"];
+  const STATE_HINTS = ["Andhra Pradesh", "Telangana", "Bihar", "Uttar Pradesh", "Other"];
+  const INCOME_OPTIONS = [
+    { label: "Below 1 lakh a year", value: 100000 },
+    { label: "1 to 2.5 lakh a year", value: 250000 },
+    { label: "2.5 to 8 lakh a year", value: 800000 },
+    { label: "Above 8 lakh a year", value: 2000000 }
+  ];
+
+  // ---------- Session state (kept in memory only) ----------
+  const state = {
+    step: 0,
+    answers: { classLevel: null, state: null, income: null, category: null },
+    selected: null,
+    fieldIndex: 0,
+    formAnswers: {},
+    pendingConfirm: null,
+    lastFieldValue: null
+  };
+
+  // ---------- Elements ----------
+  const app = document.getElementById("app");
+  const progressFill = document.getElementById("progressFill");
+  const progressLabel = document.getElementById("progressLabel");
+  const micBtn = document.getElementById("micBtn");
+  const heardBox = document.getElementById("heardBox");
+  const voiceNotice = document.getElementById("voiceNotice");
+  const voiceHint = document.getElementById("voiceHint");
+  const voiceCard = document.getElementById("voiceCard");
+  const typeInput = document.getElementById("typeInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const wrongBtn = document.getElementById("wrongBtn");
+
+  // ---------- Speech output ----------
+  function speak(text) {
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-IN";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      // Speech output is optional. The screen text still shows everything.
+    }
+  }
+
+  // ---------- Speech input ----------
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognizer = null;
+  let listening = false;
+
+  function setupVoice() {
+    if (!SpeechRec) {
+      voiceHint.textContent = "Voice input is not supported in this browser. Use the text box below.";
+      micBtn.disabled = true;
+      return;
+    }
+    voiceHint.textContent = "Tap the big button, then speak. Say \"galat hai\" to correct the last answer.";
+    recognizer = new SpeechRec();
+    recognizer.lang = "en-IN";
+    recognizer.interimResults = false;
+    recognizer.maxAlternatives = 1;
+    recognizer.onresult = function (event) {
+      const text = event.results[0][0].transcript.trim();
+      stopListening();
+      heardBox.textContent = "Heard: " + text;
+      handleInput(text);
+    };
+    recognizer.onerror = function (event) {
+      stopListening();
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        voiceNotice.textContent = "Microphone is blocked. Allow microphone access, or use the text box.";
+      } else if (event.error === "no-speech") {
+        voiceNotice.textContent = "I did not catch that. Please speak again, or type your answer.";
+      } else {
+        voiceNotice.textContent = "Voice had a problem. Please try again, or type your answer.";
+      }
+    };
+    recognizer.onend = function () { stopListening(); };
+  }
+
+  function startListening() {
+    if (!recognizer || listening) return;
+    try {
+      voiceNotice.textContent = "";
+      recognizer.start();
+      listening = true;
+      micBtn.classList.add("listening");
+      micBtn.textContent = "Listening... tap to stop";
+    } catch (e) {
+      voiceNotice.textContent = "Voice could not start. Please type your answer.";
+      stopListening();
+    }
+  }
+
+  function stopListening() {
+    if (recognizer && listening) {
+      try { recognizer.stop(); } catch (e) { /* already stopped */ }
+    }
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "Tap and speak";
+  }
+
+  micBtn.addEventListener("click", function () {
+    if (listening) { stopListening(); } else { startListening(); }
+  });
+
+  // ---------- Text fallback ----------
+  sendBtn.addEventListener("click", function () {
+    const text = typeInput.value.trim();
+    if (!text) return;
+    heardBox.textContent = "Typed: " + text;
+    typeInput.value = "";
+    handleInput(text);
+  });
+  typeInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") sendBtn.click();
+  });
+  wrongBtn.addEventListener("click", function () {
+    handleInput("galat hai");
+  });
+
+  // ---------- Helpers ----------
+  function normalise(text) {
+    return text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function matchOption(text, options) {
+    const t = normalise(text);
+    return options.find(function (o) { return t.indexOf(o.toLowerCase()) !== -1; }) || null;
+  }
+
+  function parseIncome(text) {
+    const t = normalise(text);
+    const lakh = t.match(/(\d+(\.\d+)?)\s*lakh/);
+    if (lakh) return Math.round(parseFloat(lakh[1]) * 100000);
+    const num = t.replace(/[^0-9]/g, "");
+    if (num && num.length >= 3) return parseInt(num, 10);
+    return null;
+  }
+
+  function formatRupees(n) {
+    return "Rs " + Number(n).toLocaleString("en-IN");
+  }
+
+  function setProgress(stepIndex) {
+    const total = 5;
+    progressFill.style.width = ((stepIndex + 1) / total * 100) + "%";
+    progressLabel.textContent = "Step " + (stepIndex + 1) + " of " + total;
+    document.querySelectorAll("#stepsBar span").forEach(function (el) {
+      const i = Number(el.getAttribute("data-step"));
+      el.classList.remove("active", "done");
+      if (i === stepIndex) el.classList.add("active");
+      else if (i < stepIndex) el.classList.add("done");
+    });
+  }
+
+  function say(text, question) {
+    heardBox.textContent = "";
+    voiceNotice.textContent = "";
+    speak(question || text);
+  }
+
+  // ---------- Screens ----------
+  function renderStart() {
+    state.step = 0;
+    setProgress(0);
+    voiceCard.style.display = "block";
+    app.innerHTML =
+      '<div class="card">' +
+      '<h2 class="question">Welcome. What do you need help with?</h2>' +
+      '<p class="hint">Haq Saathi helps you find scholarships you may qualify for, and fills the form with you one field at a time. It explains and prepares. It does not submit anything for you.</p>' +
+      '<button class="primary" id="startBtn" type="button">Start scholarship help</button>' +
+      '</div>';
+    document.getElementById("startBtn").addEventListener("click", renderClass);
+    say("", "Welcome to Haq Saathi. Tap start, or say start, to find a scholarship.");
+    voiceNotice.textContent = "";
+  }
+
+  function renderClass() {
+    state.step = 1;
+    setProgress(1);
+    let buttons = CLASS_OPTIONS.map(function (c, i) {
+      return '<button type="button" data-class="' + c + '">' + c + '</button>';
+    }).join("");
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="question">What is your highest class or degree?</p>' +
+      '<p class="hint">Say it or tap one: 10th, Inter or Degree.</p>' +
+      '<div class="option-list">' + CLASS_OPTIONS.map(function (c) {
+        return '<button type="button" data-class="' + c + '">' + c + '</button>';
+      }).join("") + '</div>' +
+      '</div>';
+    app.querySelectorAll("[data-class]").forEach(function (b) {
+      b.addEventListener("click", function () { chooseClass(b.getAttribute("data-class")); });
+    });
+    say("", "What is your highest class or degree? Say 10th, Inter or Degree.");
+  }
+
+  function chooseClass(value) {
+    state.answers.classLevel = value;
+    renderState();
+  }
+
+  function renderState() {
+    state.step = 1;
+    setProgress(1);
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="question">Which state does your family live in?</p>' +
+      '<p class="hint">Say the state name, or choose one.</p>' +
+      '<div class="option-list">' + STATE_HINTS.map(function (s) {
+        return '<button type="button" data-state="' + s + '">' + s + '</button>';
+      }).join("") + '</div>' +
+      '</div>';
+    app.querySelectorAll("[data-state]").forEach(function (b) {
+      b.addEventListener("click", function () { chooseState(b.getAttribute("data-state")); });
+    });
+    say("", "Which state does your family live in? Say the state name.");
+  }
+
+  function chooseState(value) {
+    state.answers.state = value;
+    renderIncome();
+  }
+
+  function renderIncome() {
+    state.step = 1;
+    setProgress(1);
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="question">What is your family\'s total yearly income?</p>' +
+      '<p class="hint">Choose a range. You can say it too, like "2 lakh".</p>' +
+      '<div class="option-list">' + INCOME_OPTIONS.map(function (o, i) {
+        return '<button type="button" data-income="' + i + '">' + o.label + '</button>';
+      }).join("") + '</div>' +
+      '</div>';
+    app.querySelectorAll("[data-income]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        chooseIncome(INCOME_OPTIONS[Number(b.getAttribute("data-income"))].value);
+      });
+    });
+    say("", "What is your family's total yearly income? Choose a range, or say the amount in lakhs.");
+  }
+
+  function chooseIncome(value) {
+    state.answers.income = value;
+    renderCategory();
+  }
+
+  function renderCategory() {
+    state.step = 1;
+    setProgress(1);
+    const cats = ["SC", "ST", "OBC", "EWS", "General"];
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="question">What is your caste category?</p>' +
+      '<p class="hint">Use the category on your caste certificate. Choose General if none applies.</p>' +
+      '<div class="option-list">' + cats.map(function (c) {
+        return '<button type="button" data-cat="' + c + '">' + c + '</button>';
+      }).join("") + '</div>' +
+      '</div>';
+    app.querySelectorAll("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { chooseCategory(b.getAttribute("data-cat")); });
+    });
+    say("", "What is your caste category? SC, ST, OBC, EWS or General.");
+  }
+
+  function chooseCategory(value) {
+    state.answers.category = value;
+    renderMatches();
+  }
+
+  function eligible() {
+    const a = state.answers;
+    const hasInter = a.classLevel === "Inter" || a.classLevel === "Degree";
+    return SCHOLARSHIPS.filter(function (s) {
+      if (s.minClass === "Inter" && !hasInter) return false;
+      if (s.category !== "any" && s.category !== a.category) return false;
+      if (a.income && a.income > s.maxIncome) return false;
+      return true;
+    });
+  }
+
+  function renderMatches() {
+    state.step = 2;
+    setProgress(2);
+    const list = eligible();
+    let body;
+    if (list.length === 0) {
+      body = '<p class="hint">No sample scholarship matched these answers. Check the official portal for other schemes, or change an answer.</p>' +
+             '<button type="button" id="restartBtn">Start again</button>';
+    } else {
+      body = '<p class="hint">These sample scholarships may match. Choose one to fill its form.</p>' +
+        '<div class="option-list">' + list.map(function (s) {
+          return '<div class="match"><h3>' + escapeHtml(s.name) + '</h3>' +
+            '<p class="verify">' + escapeHtml(s.note) + '</p>' +
+            '<button type="button" class="primary" data-pick="' + s.id + '">Fill this form</button></div>';
+        }).join("") + '</div>';
+    }
+    app.innerHTML = '<div class="card"><p class="question">Scholarships you may qualify for</p>' + body + '</div>';
+    app.querySelectorAll("[data-pick]").forEach(function (b) {
+      b.addEventListener("click", function () { pickScholarship(b.getAttribute("data-pick")); });
+    });
+    const r = document.getElementById("restartBtn");
+    if (r) r.addEventListener("click", renderStart);
+    say("", list.length ? "I found " + list.length + " sample scholarships that may match. Tap one to fill its form." : "No sample scholarship matched. Please change an answer.");
+  }
+
+  function pickScholarship(id) {
+    state.selected = SCHOLARSHIPS.find(function (s) { return s.id === id; });
+    state.fieldIndex = 0;
+    state.formAnswers = {};
+    renderField();
+  }
+
+  function suggestionFor(field) {
+    const a = state.answers;
+    if (!field.suggestFrom) return null;
+    if (field.suggestFrom === "category") return a.category;
+    if (field.suggestFrom === "income") return a.income;
+    if (field.suggestFrom === "state") return a.state;
+    return null;
+  }
+
+  function renderField() {
+    state.step = 3;
+    setProgress(3);
+    const s = state.selected;
+    const field = s.fields[state.fieldIndex];
+    const suggestion = suggestionFor(field);
+    const total = s.fields.length;
+    const suggestionText = suggestion
+      ? '<p class="suggest">Suggested answer from your earlier answers: ' +
+        escapeHtml(field.type === "number" ? formatRupees(suggestion) : String(suggestion)) + '</p>'
+      : "";
+
+    let input;
+    if (field.type === "choice") {
+      input = '<div class="option-list">' + field.options.map(function (o) {
+        return '<button type="button" data-choice="' + o + '">' + o + '</button>';
+      }).join("") + '</div>';
+    } else {
+      input = '<input type="' + (field.type === "number" ? "number" : "text") + '" id="fieldInput" aria-label="' + escapeHtml(field.label) + '" />';
+    }
+
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="hint">Form: ' + escapeHtml(s.name) + ' (field ' + (state.fieldIndex + 1) + ' of ' + total + ')</p>' +
+      '<p class="question">' + escapeHtml(field.label) + '</p>' +
+      '<div class="explain"><strong>What this means:</strong> ' + escapeHtml(field.explain) + '</div>' +
+      suggestionText +
+      input +
+      '<div style="margin-top:12px">' +
+      (suggestion !== null && suggestion !== undefined && field.type !== "choice"
+        ? '<button type="button" class="primary" id="useSuggestion">Use suggested answer</button>'
+        : "") +
+      (field.type !== "choice" ? '<button type="button" class="primary" id="saveField">Save answer</button>' : "") +
+      (state.fieldIndex > 0 ? '<button type="button" id="prevField">Back</button>' : "") +
+      '</div></div>';
+
+    if (field.type === "choice") {
+      app.querySelectorAll("[data-choice]").forEach(function (b) {
+        b.addEventListener("click", function () { askConfirm(field, b.getAttribute("data-choice")); });
+      });
+    }
+    const save = document.getElementById("saveField");
+    if (save) save.addEventListener("click", function () {
+      const v = document.getElementById("fieldInput").value.trim();
+      if (!v) { voiceNotice.textContent = "Please enter an answer first."; return; }
+      askConfirm(field, field.type === "number" ? Number(v) : v);
+    });
+    const use = document.getElementById("useSuggestion");
+    if (use) use.addEventListener("click", function () { askConfirm(field, suggestion); });
+    const prev = document.getElementById("prevField");
+    if (prev) prev.addEventListener("click", function () { state.fieldIndex -= 1; renderField(); });
+
+    say("", field.label + ". " + field.explain + (suggestion ? " Suggested answer: " + suggestion + "." : ""));
+  }
+
+  function askConfirm(field, value) {
+    state.pendingConfirm = { field: field, value: value };
+    const shown = field.type === "number" ? formatRupees(value) : String(value);
+    app.innerHTML =
+      '<div class="card">' +
+      '<p class="question">Please confirm</p>' +
+      '<p class="hint">' + escapeHtml(field.label) + ': <strong>' + escapeHtml(shown) + '</strong></p>' +
+      '<p class="hint">Say "yes" or "haan" to confirm, or "galat hai" to change it.</p>' +
+      '<button type="button" class="primary" id="yesBtn">Yes, confirm</button>' +
+      '<button type="button" id="noBtn">No, change it</button>' +
+      '</div>';
+    document.getElementById("yesBtn").addEventListener("click", confirmYes);
+    document.getElementById("noBtn").addEventListener("click", confirmNo);
+    say("", "Please confirm: " + field.label + " is " + shown + ". Say yes or no.");
+  }
+
+  function confirmYes() {
+    const p = state.pendingConfirm;
+    if (!p) return;
+    state.formAnswers[p.field.key] = p.value;
+    state.pendingConfirm = null;
+    if (state.fieldIndex < state.selected.fields.length - 1) {
+      state.fieldIndex += 1;
+      renderField();
+    } else {
+      renderReview();
+    }
+  }
+
+  function confirmNo() {
+    state.pendingConfirm = null;
+    renderField();
+  }
+
+  function renderReview() {
+    state.step = 4;
+    setProgress(4);
+    const s = state.selected;
+    const rows = s.fields.map(function (f) {
+      const v = state.formAnswers[f.key];
+      const shown = f.type === "number" && v !== undefined ? formatRupees(v) : (v === undefined ? "Not filled" : String(v));
+      return '<div class="review-row"><strong>' + escapeHtml(f.label) + ':</strong> ' + escapeHtml(shown) + '</div>';
+    }).join("");
+    app.innerHTML =
+      '<div class="card">' +
+      '<h2>Review your answers</h2>' +
+      '<p class="hint">Check everything before you apply on the official portal.</p>' +
+      rows +
+      '<h3 style="margin-top:18px">Document checklist</h3>' +
+      '<ul class="checklist">' +
+      '<li>Aadhaar card</li>' +
+      '<li>School or college marks memo (10th or Inter)</li>' +
+      '<li>Caste certificate (if SC, ST, OBC or EWS)</li>' +
+      '<li>Income certificate from the Mee Seva or local office</li>' +
+      '<li>Domicile or residence certificate</li>' +
+      '<li>Bank passbook, first page with account number and IFSC</li>' +
+      '</ul>' +
+      '<p class="verify">' + escapeHtml(s.note) + '</p>' +
+      '<button type="button" class="primary" id="restartAll">Find another scholarship</button>' +
+      '</div>';
+    document.getElementById("restartAll").addEventListener("click", function () {
+      state.answers = { classLevel: null, state: null, income: null, category: null };
+      state.selected = null;
+      renderStart();
+    });
+    say("", "Here is your review. Check your answers, then see the document checklist.");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---------- Voice and text routing ----------
+  // Works for both voice and typed input. Figures out what the answer means for the current screen.
+  function handleInput(text) {
+    const t = normalise(text);
+
+    if (t.indexOf("galat") !== -1 || t.indexOf("wrong") !== -1) {
+      if (state.pendingConfirm) { confirmNo(); return; }
+      if (state.selected && state.fieldIndex > 0) { state.fieldIndex -= 1; renderField(); return; }
+      voiceNotice.textContent = "Okay, let's go back one step. Tap the answer you want.";
+      return;
+    }
+
+    if (state.pendingConfirm) {
+      if (t === "yes" || t === "haan" || t.indexOf("yes") !== -1 || t.indexOf("haan") !== -1 || t.indexOf("confirm") !== -1) {
+        confirmYes(); return;
+      }
+      if (t === "no" || t === "nahi" || t.indexOf("no") !== -1) { confirmNo(); return; }
+      voiceNotice.textContent = "Please say yes or no.";
+      return;
+    }
+
+    if (t.indexOf("emergency") !== -1 || t.indexOf("help me now") !== -1) {
+      voiceNotice.textContent = "For an emergency call 112, or 100 for police.";
+      speak("For an emergency call one one two, or one zero zero for police.");
+      return;
+    }
+
+    if (state.step === 0) {
+      if (t.indexOf("start") !== -1 || t.indexOf("scholarship") !== -1 || t.indexOf("shuru") !== -1) {
+        renderClass();
+      } else {
+        voiceNotice.textContent = "Please say start, or tap the start button.";
+      }
+      return;
+    }
+
+    if (state.step === 1) {
+      if (!state.answers.classLevel) {
+        const c = matchOption(text, CLASS_OPTIONS);
+        if (c) { state.answers.classLevel = c; renderState(); return; }
+        voiceNotice.textContent = "Please say 10th, Inter or Degree.";
+        return;
+      }
+      if (!state.answers.state) {
+        const st = matchOption(text, STATE_HINTS);
+        if (st) { state.answers.state = st; renderIncome(); return; }
+        if (t.length > 2) { state.answers.state = text.trim(); renderIncome(); return; }
+        voiceNotice.textContent = "Please say your state name.";
+        return;
+      }
+      if (!state.answers.income) {
+        const inc = parseIncome(text);
+        if (inc) { state.answers.income = inc; renderCategory(); return; }
+        voiceNotice.textContent = "Please say the income, for example 2 lakh, or choose a range.";
+        return;
+      }
+      if (!state.answers.category) {
+        const cat = matchOption(text, ["SC", "ST", "OBC", "EWS", "General"]);
+        if (cat) { state.answers.category = cat; renderMatches(); return; }
+        voiceNotice.textContent = "Please say SC, ST, OBC, EWS or General.";
+        return;
+      }
+      return;
+    }
+
+    if (state.step === 3 && state.selected) {
+      const field = state.selected.fields[state.fieldIndex];
+      if (field.type === "choice") {
+        const choice = matchOption(text, field.options);
+        if (choice) askConfirm(field, choice);
+        else voiceNotice.textContent = "Please say one of: " + field.options.join(", ") + ".";
+        return;
+      }
+      if (field.type === "number") {
+        const n = parseIncome(text);
+        if (n) askConfirm(field, n);
+        else voiceNotice.textContent = "Please say the amount in rupees or lakhs.";
+        return;
+      }
+      if (text.length > 0) askConfirm(field, text);
+      return;
+    }
+
+    if (state.step === 4) {
+      voiceNotice.textContent = "Say 'find another' to start again, or tap the button.";
+    }
+  }
+
+  // ---------- Init ----------
+  setupVoice();
+  renderStart();
+})();
+</script>
+</body>
+</html>
