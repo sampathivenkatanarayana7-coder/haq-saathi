@@ -28,17 +28,17 @@
     send: { en: 'Send', te: 'పంపు', hi: 'भेजें' },
     back: { en: 'Back', te: 'వెనక్కి', hi: 'पीछे' },
     yes: { en: 'Yes, correct', te: 'అవును, సరైనది', hi: 'हाँ, सही है' },
-    no: { en: 'Galat hai', te: 'తప్పు', hi: 'गलत है' },
+    no: { en: 'No, go back', te: 'తప్పు', hi: 'गलत है' },
     confirmTitle: { en: 'Is this right?', te: 'ఇది సరైనదేనా?', hi: 'क्या यह सही है?' },
     confirmQ: {
-      en: 'You said: {v}. Is this correct? Say "yes" or "galat hai".',
-      te: 'మీరు చెప్పింది: {v}. ఇది సరైనదేనా? "అవును" లేదా "తప్పు" అనండి.',
-      hi: 'आपने कहा: {v}। क्या यह सही है? "हाँ" या "गलत है" बोलिए।'
+      en: '{v}. Is this correct? Say yes, or no, go back.',
+      te: '{v}. ఇది సరైనదేనా? అవును, లేదా తప్పు, వెనక్కి అనండి.',
+      hi: '{v}। क्या यह सही है? हाँ कहिए, या गलत है बोलिए।'
     },
     confirmHint: {
-      en: 'Please say "yes" or "galat hai".',
-      te: 'దయచేసి "అవును" లేదా "తప్పు" అనండి.',
-      hi: 'कृपया "हाँ" या "गलत है" बोलिए।'
+      en: 'Please say yes, or no, go back.',
+      te: 'దయచేసి అవును, లేదా తప్పు, వెనక్కి అనండి.',
+      hi: 'कृपया हाँ कहिए, या गलत है बोलिए।'
     },
     unclear: {
       en: 'Sorry, I could not hear that clearly. Please say it again. Example: {ex}',
@@ -209,6 +209,7 @@
       te: 'దయచేసి ఇంగ్లీష్ లేదా హిందీ ఎంచుకోండి.',
       hi: 'कृपया अंग्रेज़ी या हिंदी चुनिए।'
     },
+    teOffTitle: { en: 'Telugu is not available', te: 'తెలుగు అందుబాటులో లేదు', hi: 'तेलुगु उपलब्ध नहीं है' },
     teOff: {
       en: 'Telugu is not enabled in this prototype. The browser on this device cannot hear or speak Telugu, and Telugu needs an API key. We will continue in English or Hindi.',
       te: 'ఈ ప్రోటోటైప్‌లో తెలుగు ఇంకా ఎనేబుల్ కాలేదు. ఈ పరికర బ్రౌజర్ తెలుగును వినలేదు, మాట్లాడలేదు, దీనికి API key కావాలి. మనం ఇంగ్లీష్ లేదా హిందీలో కొనసాగిద్దాం.'

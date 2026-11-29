@@ -14,7 +14,7 @@
     { lang: 'hi', text: 'नमस्ते। नमस्कार। स्वागत है।' },
     { lang: 'en', text: 'Namaste. Namaskar. Welcome.' }
   ];
-  const LISTEN_PHASES = ['welcome', 'name', 'ask', 'options', 'confirm'];
+  const LISTEN_PHASES = ['welcome', 'teoff', 'name', 'ask', 'options', 'confirm'];
   // The language question, said once in each language.
   const langAskItems = () => [
     { lang: 'en', text: T.get('en', 'langAsk') },
@@ -206,18 +206,28 @@
     rec.lang = BCP[state.lang];
     rec.interimResults = true;
     rec.maxAlternatives = 3;
-    rec.continuous = false;
-    let final = null, error = null;
-    rec.onstart = () => { state.listening = true; setMic(); };
+    rec.continuous = true;                 // keep listening through short pauses
+    let text = '', conf = 0, final = null, error = null, silence = null, cap = null;
+    // the answer is sent only after 1 full second of silence, never sooner
+    const submit = () => {
+      clearTimeout(silence); clearTimeout(cap);
+      if (!text.trim()) return;
+      final = { alts: [{ t: text.trim(), c: conf }], conf: conf };
+      try { rec.stop(); } catch (e) { /* already closed */ }
+    };
+    rec.onstart = () => { state.listening = true; setMic(); cap = setTimeout(submit, 20000); };
     rec.onresult = (e) => {
-      const res = e.results[e.results.length - 1];
-      const alts = Array.from(res).map((a) => ({ t: a.transcript, c: a.confidence }));
-      state.heard = alts[0].t;
+      text = Array.from(e.results).map((r) => r[0].transcript).join(' ');
+      const last = e.results[e.results.length - 1];
+      conf = last[0].confidence || conf;
+      state.heard = text.trim();
       renderHeard();
-      if (res.isFinal) final = { alts: alts, conf: alts[0].c };
+      clearTimeout(silence);
+      silence = setTimeout(submit, 1000);
     };
     rec.onerror = (e) => { error = e.error; };
     rec.onend = () => {
+      clearTimeout(silence); clearTimeout(cap);
       state.listening = false; state.micClosedAt = Date.now(); setMic();
       if (final) {
         state.noSpeech = 0;
@@ -227,7 +237,6 @@
       if (error === 'aborted') return;               // we stopped it on purpose
       if (error === 'network') { state.auto = false; return warn(t('netErr')); }
       if (error === 'language-not-supported' || error === 'bad-grammar') {
-        // this device cannot hear this language: say so, and stop asking the microphone
         state.auto = false;
         return warn(t('langNoMic'));
       }
@@ -348,6 +357,8 @@
       cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '. ' + c.info[state.lang] + '.', lang: state.lang }));
     }
     items.push({ text: s.q[state.lang], lang: state.lang });
+    items.push({ text: T.get('en', 'example', { ex: s.ex.en }), lang: 'en' });
+    items.push({ text: T.get('hi', 'example', { ex: s.ex.hi }), lang: 'hi' });
     render();
     speakItems(items, afterSpeech);
   }
@@ -360,7 +371,7 @@
     state.pending = { value: value }; state.phase = 'confirm'; state.note = null;
     const d = describe(step(), value);
     render();
-    say(t('confirmQ', { v: d.spoken }));
+    say(t('confirmQ', { v: step().label[state.lang] + ': ' + d.spoken }));
   }
   function toOptions(cands) {
     state.candidates = cands; state.phase = 'options'; state.note = null;
@@ -438,6 +449,13 @@
 
     if (state.phase === 'welcome') return handleWelcome(text);
     if (state.phase === 'name') return handleName(text);
+    if (state.phase === 'teoff') {
+      const lg2 = L.langFromWord(text);
+      if (lg2 === 'en' || lg2 === 'hi') { setLang(lg2); return askName(); }
+      return warn(t('langAgain'));
+    }
+    // Telugu said in the middle of the form: ignored, nothing is said
+    if (L.langFromWord(text) === 'te' && !['welcome', 'teoff'].includes(state.phase)) return render();
     if (state.phase === 'summary' || state.phase === 'nomatch') return render();
     if (state.phase === 'confirm') return handleConfirm(text);
 
@@ -450,23 +468,30 @@
     if (r.candidates) return toOptions(r.candidates);
     return unclear(s, r);
   }
-  // Telugu was chosen: say it is not available here, in English, and ask again in English or Hindi.
-  function teUnavailable() {
-    state.lang = 'en';
-    // screen: notice in English and Telugu, Telugu request on the last line
-    state.note = { kind: 'warn', text: T.get('en', 'teOff') + '\n' + T.get('te', 'teOff') + '\n' + T.get('te', 'selectLang') };
+  // Telugu was chosen at the start: a full screen says it is not available (API key needed).
+  function teOffScreen() {
+    state.phase = 'teoff'; state.stage = 'teoff'; state.lang = 'en'; state.note = null;
     render();
-    // speech: the notice, then "select English or Hindi" in English and in Hindi
     speakItems([
       { text: T.get('en', 'teOff'), lang: 'en' },
       { text: T.get('en', 'selectLang'), lang: 'en' },
       { text: T.get('hi', 'selectLang'), lang: 'hi' }
     ], afterSpeech);
   }
+  function teOffHtml() {
+    return '<section><p class="eyebrow">' + esc(T.get('en', 'teOffTitle')) + '</p>' +
+      '<h1>' + esc(T.get('en', 'teOffTitle')) + '</h1>' +
+      '<p class="lead">' + esc(T.get('en', 'teOff')) + '</p>' +
+      '<p class="lead">' + esc(T.get('te', 'teOff')) + '</p>' +
+      '<p class="hint">' + esc(T.get('te', 'selectLang')) + '</p>' +
+      '<div class="row">' +
+      '<button class="btn primary" type="button" data-act="lang" data-l="en">English</button>' +
+      '<button class="btn primary" type="button" data-act="lang" data-l="hi">हिन्दी</button></div></section>';
+  }
   function handleWelcome(text) {
     if (state.stage !== 'lang') return startIntro();   // typed before Start: begin
     const lg = L.langFromWord(text);
-    if (lg === 'te') return teUnavailable();
+    if (lg === 'te') return teOffScreen();
     if (!lg) return warn(t('langAgain'));
     setLang(lg);
     askName();
@@ -518,7 +543,7 @@
   function askHtml() {
     const s = step(), l = state.lang;
     let h = '<section><p class="eyebrow">' + esc(t('stepOf', { n: state.i + 1, total: D.STEPS.length })) + '</p>' +
-      '<h1>' + esc(s.q[l]) + '</h1><p class="hint">' + esc(t('example', { ex: s.ex[l] })) + '</p>';
+      '<h1>' + esc(s.q[l]) + '</h1><p class="example">' + esc(t('example', { ex: s.ex[l] })) + '</p>';
     if (s.id === 'pick') h += '<h2>' + esc(t('schTitle')) + '</h2>' + resultsHtml();
     else if (s.type === 'choice') {
       h += '<div class="stack">' + stepOptions(s).map((o) =>
@@ -622,7 +647,7 @@
       ? '<button class="btn primary" type="button" data-act="hear">🔊 ' + esc(t('hearBtn')) + '</button>' : '';
     const note = hear + (state.voiceNote ? noteBox(state.voiceNote) : '') + (state.note ? noteBox(state.note) : '');
     const views = {
-      welcome: welcomeHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
+      welcome: welcomeHtml, teoff: teOffHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
     };
     $('#screen').innerHTML = note + views[state.phase]();
@@ -647,7 +672,7 @@
     if (!b) return;
     const act = b.dataset.act;
     if (act !== 'repeat' && act !== 'voices' && act !== 'lang') stopMic();
-    if (act === 'lang') setLangFromChip(b.dataset.l);
+    if (act === 'lang') { if (state.phase === 'teoff') { setLang(b.dataset.l); askName(); } else setLangFromChip(b.dataset.l); }
     else if (act === 'start') startIntro();
     else if (act === 'choose') toConfirm(b.dataset.v);
     else if (act === 'cand') toConfirm(state.candidates[Number(b.dataset.i)].value);

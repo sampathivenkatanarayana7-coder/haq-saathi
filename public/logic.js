@@ -143,7 +143,7 @@
   // ---------- yes / no ----------
   const YES = toSet(['yes', 'yeah', 'yep', 'correct', 'right', 'sahi', 'haan', 'han', 'ha', 'ji', 'ok', 'okay',
     'avunu', 'avnu', 'sare', 'అవును', 'సరే', 'సరైనది', 'సరి', 'హాన్', 'हाँ', 'हां', 'हा', 'सही', 'ठीक', 'जी', 'येस', 'ओके']);
-  const NO = toSet(['no', 'nope', 'wrong', 'galat', 'nahi', 'nahin', 'kadu', 'kaadu', 'tappu', 'తప్పు', 'కాదు',
+  const NO = toSet(['no', 'nope', 'wrong', 'back', 'galat', 'nahi', 'nahin', 'kadu', 'kaadu', 'tappu', 'తప్పు', 'కాదు',
     'గలత్', 'గలత', 'गलत', 'नहीं', 'नही', 'नो']);
   const tokensOf = (t) => normalize(t).split(' ').filter(Boolean);
   // near-misses of a few longer yes words (e.g. "okey", "correct" with a typo). Short words stay exact.

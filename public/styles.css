@@ -43,6 +43,7 @@ h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 16px; font-weight: 700; }
 .hero h1 { font-size: 2.1rem; margin-top: 12px; }
 .lead { font-size: 1.1rem; color: var(--muted); margin: 0 0 32px; }
 .hint { color: var(--muted); margin: 0 0 24px; font-size: .95rem; }
+.example { color: #9A8B7E; font-style: italic; font-weight: 400; font-size: .9rem; margin: 0 0 24px; }
 .fine { color: var(--muted); font-size: .8rem; margin-top: 28px; }
 section + section { margin-top: 40px; }
 h2 { font-size: 1.15rem; margin: 0 0 14px; }
