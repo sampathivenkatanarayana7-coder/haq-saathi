@@ -175,21 +175,30 @@
       hi: 'क्या आपका मतलब {list} है? एक दबाइए, या फिर से बोलिए।'
     },
     or: { en: ' or ', te: ' లేదా ', hi: ' या ' },
+    shortRedo: {
+      en: 'I heard only {got}: {digits}. Please tell the whole number again from the start, or type it below.',
+      te: 'నాకు {got} మాత్రమే వినపడ్డాయి: {digits}. నంబర్ మొత్తం మొదటి నుంచి మళ్ళీ చెప్పండి, లేదా కింద టైప్ చేయండి.',
+      hi: 'मुझे सिर्फ़ {got} सुनाई दिए: {digits}। पूरा नंबर शुरू से फिर बोलिए, या नीचे लिखिए।'
+    },
+    nothingHeard: {
+      en: 'I did not hear any number. Please tell the whole number from the start, or type it below.',
+      te: 'ఏ నంబర్ వినపడలేదు. మొత్తం నంబర్ మొదటి నుంచి చెప్పండి, లేదా కింద టైప్ చేయండి.',
+      hi: 'कोई नंबर सुनाई नहीं दिया। पूरा नंबर शुरू से बोलिए, या नीचे लिखिए।'
+    },
+    wrongNum: {
+      en: 'That number was wrong.',
+      te: 'ఆ నంబర్ తప్పు.',
+      hi: 'वह नंबर गलत था।'
+    },
+    wrongAgain: {
+      en: 'Please tell the whole number again from the start, or type it below.',
+      te: 'దయచేసి మొత్తం నంబర్ మొదటి నుంచి మళ్ళీ చెప్పండి, లేదా కింద టైప్ చేయండి.',
+      hi: 'कृपया पूरा नंबर शुरू से फिर बोलिए, या नीचे लिखिए।'
+    },
     partialDigits: {
       en: 'I have {got} so far. The number needs {need} in all. Please say the rest.',
       te: 'ఇప్పటికి {got} వచ్చాయి. మొత్తం {need} కావాలి. మిగిలినవి చెప్పండి.',
       hi: 'अभी {got} मिले हैं। कुल {need} चाहिए। बाकी बोलिए।'
-    },
-    partialStall: {
-      en: 'I heard only {got} so far: {digits}. Please tell the remaining part, or tap Start this number again.',
-      te: 'ఇప్పటివరకు {got} మాత్రమే విన్నాను: {digits}. మిగిలినది చెప్పండి, లేదా మళ్ళీ మొదలుపెట్టు నొక్కండి.',
-      hi: 'मैंने अभी सिर्फ़ {got} सुने: {digits}। बाकी बोलिए, या यह नंबर फिर से शुरू करें दबाइए।'
-    },
-    redoNumber: { en: 'Start this number again', te: 'ఈ నంబర్ మళ్ళీ మొదలుపెట్టు', hi: 'यह नंबर फिर से शुरू करें' },
-    redoMsg: {
-      en: 'Okay. Please tell the number again from the start.',
-      te: 'సరే. నంబర్ మొదటి నుంచి మళ్ళీ చెప్పండి.',
-      hi: 'ठीक है। नंबर शुरू से फिर बोलिए।'
     },
     repeat: { en: 'Repeat', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
     hearBtn: { en: 'Tap to hear', te: 'వినడానికి నొక్కండి', hi: 'सुनने के लिए दबाइए' },

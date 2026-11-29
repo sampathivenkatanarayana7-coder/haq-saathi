@@ -36,13 +36,13 @@
     i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
     listening: false, speaking: false, auto: false, noSpeech: 0,
     copied: false, lastSpeech: null, partial: '',   // partial: digits said so far (a number said in parts)
-    micClosedAt: 0, needsTap: false, pendingSpeech: null
+    micClosedAt: 0, needsTap: false, pendingSpeech: null, numberSince: 0
   };
   let rec = null;
   let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
   let listenTimer = null;
-  let partialTimer = null;      // 5 seconds: after a part of a number, the app waits this long for the rest
-  const PARTIAL_WAIT = 5000;
+  const NUMBER_WAIT = 15000;    // a number answer: 15 seconds of silence before the app gives up on it
+  const NUMBER_DONE = 1000;     // a complete number: 1 second for any extra digits, then it is taken
 
   const t = (key, vars) => T.get(state.lang, key, vars);
   const step = () => D.STEPS[state.i];
@@ -193,15 +193,17 @@
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = true;                 // keep listening through short pauses
+    // a number answer (phone, Aadhaar, certificate, bank) is not cut off by pauses: it waits for the full number
+    const st = state.phase === 'ask' ? step() : null;
+    const numStep = !!st && (st.type === 'digits' || st.type === 'id');
     let text = '', conf = 0, alts = [], final = null, error = null, silence = null, cap = null;
-    // the answer is sent only after 1 full second of silence, never sooner
-    const submit = () => {
+    const submit = (opts) => {
       clearTimeout(silence); clearTimeout(cap);
       if (!text.trim()) return;
-      final = { alts: alts.length ? alts : [{ t: text.trim(), c: conf }], conf: conf };
+      final = { alts: alts.length ? alts : [{ t: text.trim(), c: conf }], conf: conf, giveUp: !!(opts && opts.giveUp) };
       try { rec.stop(); } catch (e) { /* already closed */ }
     };
-    rec.onstart = () => { state.listening = true; setMic(); cap = setTimeout(submit, 20000); };
+    rec.onstart = () => { state.listening = true; setMic(); cap = setTimeout(submit, numStep ? 60000 : 20000); };
     rec.onresult = (e) => {
       const all = Array.from(e.results);
       text = all.map((r) => r[0].transcript).join(' ');
@@ -212,6 +214,21 @@
       alts = Array.from(last).map((a) => ({ t: (head + ' ' + a.transcript).replace(/\s+/g, ' ').trim(), c: a.confidence || 0 }));
       state.heard = text.trim();
       renderHeard();
+      if (numStep) {
+        state.numberSince = Date.now();
+        clearTimeout(silence);
+        const r = parseStep(st, text.trim(), { source: 'voice', alts: alts, conf: conf });
+        if (r.ok) silence = setTimeout(submit, NUMBER_DONE);                       // complete: 1 s for extra digits
+        else if (r.partial) {                                                       // part: show it, wait for the rest
+          state.note = { kind: 'info', text: t('partialDigits', { got: r.partial.length, need: st.min === st.max ? st.min : st.min + '-' + st.max }) };
+          render();
+          silence = setTimeout(() => submit({ giveUp: true }), NUMBER_WAIT);
+        }
+        else if (last.isFinal) submit();                                            // wrong: say so now
+        else silence = setTimeout(() => submit({ giveUp: true }), NUMBER_WAIT);
+        return;
+      }
+      // every other answer: the answer is sent after 1 full second of silence
       clearTimeout(silence);
       silence = setTimeout(submit, 1000);
     };
@@ -221,7 +238,7 @@
       state.listening = false; state.micClosedAt = Date.now(); setMic();
       if (final) {
         state.noSpeech = 0;
-        return handleInput(final.alts[0].t, { source: 'voice', alts: final.alts, conf: final.conf });
+        return handleInput(final.alts[0].t, { source: 'voice', alts: final.alts, conf: final.conf, giveUp: final.giveUp });
       }
       if (error === 'not-allowed' || error === 'service-not-allowed') { state.auto = false; return warn(t('micDenied')); }
       if (error === 'aborted') return;               // we stopped it on purpose
@@ -229,6 +246,14 @@
       if (error === 'language-not-supported' || error === 'bad-grammar') {
         state.auto = false;
         return warn(t('langNoMic'));
+      }
+      if (numStep) {
+        // the browser stops listening by itself after a while: keep what was heard, and listen again
+        if (text.trim()) return handleInput(text.trim(), { source: 'voice', alts: alts, conf: conf });
+        if (Date.now() - state.numberSince >= NUMBER_WAIT) {
+          return numberAgain(state.partial ? t('shortRedo', { got: state.partial.length, digits: L.spokenDigits(state.partial, state.lang) }) : t('nothingHeard'));
+        }
+        return scheduleListen(200);
       }
       state.noSpeech += 1;
       if (state.noSpeech >= NO_SPEECH_LIMIT) {
@@ -360,7 +385,7 @@
   function ask(note) {
     const s = step();
     if (s.id === 'pick' && !D.matchScholarships(state.answers).length) return noMatch();
-    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null; state.partial = ''; clearPartialWait();
+    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null; state.partial = ''; state.numberSince = Date.now();
     const items = [];
     if (note) items.push({ text: note.text, lang: state.lang });
     if (s.id === 'pick') {
@@ -411,22 +436,10 @@
     }
     ask(note);
   }
-  // Part of a number was heard. If nothing more comes within 5 seconds, say how many were heard and read them back.
-  function armPartialWait() {
-    clearTimeout(partialTimer);
-    partialTimer = setTimeout(partialStall, PARTIAL_WAIT);
-  }
-  function clearPartialWait() { clearTimeout(partialTimer); partialTimer = null; }
-  function partialStall() {
-    partialTimer = null;
-    if (!state.partial || state.phase !== 'ask') return;
-    warn(t('partialStall', { got: state.partial.length, digits: L.spokenDigits(state.partial, state.lang) }));
-  }
-  // "Start this number again": forget what was heard and begin the number from the start.
-  function redoNumber() {
-    clearPartialWait();
-    state.partial = ''; state.note = null; state.heard = '';
-    warn(t('redoMsg'));
+  // A number answer that is wrong, too short, or not heard: say so, and ask the same question again from the start.
+  function numberAgain(text) {
+    state.partial = ''; state.heard = '';
+    ask({ kind: 'info', text: text });
   }
 
   // The state question: the person says or types a state name, or taps one of the buttons.
@@ -494,7 +507,6 @@
     const text = String(raw).trim();
     if (!text || state.phase === 'stopped') return;
     stopMic();
-    clearPartialWait();
     state.heard = text;
     if (L.isDanger(text)) return danger();
     // "repeat", "again", "phir se" ...: say the last thing again
@@ -520,15 +532,21 @@
     const r = parseStep(s, text, meta);
     if (r.ok) { state.partial = ''; return toConfirm(r.value); }
     if (r.candidates) return toOptions(r.candidates);
+    const isNum = s.type === 'digits' || s.type === 'id';
     if (r.partial) {
-      // part of a number: keep it, show it, and listen again at once. No speech here: a prompt would
-      // close the microphone while the rest of the number is still being said.
+      // part of a number, and the person has stopped: say how many were heard and ask again from the start
+      if (meta.giveUp) return numberAgain(t('shortRedo', { got: r.partial.length, digits: L.spokenDigits(r.partial, state.lang) }));
+      // otherwise keep it and keep listening; no speech here, a prompt would close the microphone
       state.partial = r.partial;
       state.note = { kind: 'info', text: t('partialDigits', { got: r.partial.length, need: s.min === s.max ? s.min : s.min + '-' + s.max }) };
       render();
-      armPartialWait();
-      if (meta.source === 'voice') scheduleListen(300);
+      if (meta.source === 'voice') scheduleListen(200);
       return;
+    }
+    if (isNum) {
+      // wrong number: say so and ask again from the start
+      const why = r.lenOff ? t('lenOff', r.lenOff) : (r.invalid ? t('notValid') : t('wrongNum'));
+      return numberAgain(why + ' ' + t('wrongAgain'));
     }
     return unclear(s, r);
   }
@@ -713,9 +731,7 @@
     const noteBox = (n) => '<div class="note ' + n.kind + '" role="status">' + esc(n.text) + '</div>';
     const hear = state.needsTap
       ? '<button class="btn primary" type="button" data-act="hear">🔊 ' + esc(t('hearBtn')) + '</button>' : '';
-    const redo = state.partial && state.phase === 'ask'
-      ? '<p><button class="btn" type="button" data-act="redo">' + esc(t('redoNumber')) + '</button></p>' : '';
-    const note = hear + redo + (state.note ? noteBox(state.note) : '');
+    const note = hear + (state.note ? noteBox(state.note) : '');
     const views = {
       welcome: welcomeHtml, teoff: teOffHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
       summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
@@ -754,7 +770,6 @@
     else if (act === 'pdf') printSummary();
     else if (act === 'repeat') repeatSpeech();
     else if (act === 'hear') hearPending();
-    else if (act === 'redo') redoNumber();
   });
   $('#mic').addEventListener('click', onMic);
   $('#textForm').addEventListener('submit', (e) => {
