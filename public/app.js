@@ -480,15 +480,18 @@
     const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
     const items = [{ text: t('doneSpoken'), lang: state.lang }, { text: sch.name[state.lang] + '.', lang: state.lang }];
     summaryRows().forEach((r) => items.push({ text: r.label + ': ' + r.spoken + '.', lang: state.lang }));
+    items.push({ text: t('summaryHelp'), lang: state.lang });
     speakItems(items, afterSpeech);
   }
   function restart() {
     stopSpeaking();
     if (rec) { try { rec.abort(); } catch (e) { /* ignore */ } }
     state.phase = 'welcome'; state.stage = 'intro'; state.firstName = '';
-    state.i = 0; state.answers = {}; state.pending = null;
+    state.i = 0; state.answers = {}; state.pending = null; state.candidates = [];
     state.note = null; state.heard = ''; state.copied = false; state.auto = false;
+    state.nameConfirm = false; state.partial = ''; state.needsTap = false; state.pendingSpeech = null;
     render();
+    speakItems([{ text: t('thanksBye'), lang: state.lang }]);   // the start screen stays, in the current language
   }
 
   // ---------- safety ----------
@@ -840,10 +843,24 @@
   function copySummary() {
     const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
     const lines = [sch.name[state.lang]].concat(summaryRows().map((r) => r.label + ': ' + r.value));
-    const text = lines.join('\n');
-    const done = () => { state.copied = true; render(); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
-    else done();
+    copyText(lines.join('\n'), (ok) => {
+      if (ok) { state.copied = true; render(); say(t('copiedSpoken')); }
+      else say(t('copyFail'));
+    });
+  }
+  function copyText(text, done) {
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done(true), fallback);
+    } else fallback();
   }
 
   // small hook so tests and demos can inspect state

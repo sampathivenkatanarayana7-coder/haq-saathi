@@ -199,6 +199,14 @@
     voiceChanged: { en: 'This is my new voice.', te: 'ఇది నా కొత్త వాయిస్.', hi: 'यह मेरी नई आवाज़ है।' },
     voiceOne: { en: 'This device has only one voice for this language.', te: 'ఈ పరికరంలో ఈ భాషకు ఒకే వాయిస్ ఉంది.', hi: 'इस उपकरण में इस भाषा की एक ही आवाज़ है।' },
     nameLbl: { en: 'First name', te: 'మొదటి పేరు', hi: 'पहला नाम' },
+    summaryHelp: {
+      en: 'To download your answers as a PDF, click Download PDF. To visit the official site, click the official site link. To copy your answers, click Copy answers.',
+      te: 'PDF డౌన్‌లోడ్ కోసం Download PDF నొక్కండి. అధికారిక సైట్‌కు వెళ్లడానికి లింక్ నొక్కండి. సమాధానాలు కాపీ చేయడానికి Copy answers నొక్కండి.',
+      hi: 'जवाब PDF में लेने के लिए Download PDF दबाइए। आधिकारिक साइट पर जाने के लिए लिंक दबाइए। जवाब कॉपी करने के लिए Copy answers दबाइए।'
+    },
+    copiedSpoken: { en: 'Your answers are copied.', te: 'మీ సమాధానాలు కాపీ అయ్యాయి.', hi: 'आपके जवाब कॉपी हो गए।' },
+    copyFail: { en: 'Copying did not work here. Please select the answers on the screen and copy them.', te: 'ఇక్కడ కాపీ కాలేదు. స్క్రీన్‌పై సమాధానాలు ఎంచుకుని కాపీ చేయండి.', hi: 'यहाँ कॉपी नहीं हो सका। स्क्रीन पर जवाब चुनकर कॉपी कीजिए।' },
+    thanksBye: { en: 'Thank you for visiting. Have a nice day.', te: 'మమ్మల్ని సందర్శించినందుకు ధన్యవాదాలు. మీకు మంచి రోజు కావాలి.', hi: 'हमारे साथ जुड़ने के लिए धन्यवाद। आपका दिन शुभ हो।' },
     partialDigits: {
       en: 'I have {got} so far. The number needs {need} in all. Please say the rest.',
       te: 'ఇప్పటికి {got} వచ్చాయి. మొత్తం {need} కావాలి. మిగిలినవి చెప్పండి.',
