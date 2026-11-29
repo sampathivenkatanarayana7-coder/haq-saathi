@@ -1,0 +1,213 @@
+/* Haq Saathi - interface text. Keys: en / te / hi. {name} placeholders are filled by get(). */
+(function (root) {
+  'use strict';
+  const S = {
+    headline: {
+      en: 'Find your course.\nClaim your scholarship.',
+      te: 'మీ కోర్సును కనుగొనండి.\nమీ స్కాలర్‌షిప్ పొందండి.',
+      hi: 'अपना कोर्स खोजिए।\nअपनी स्कॉलरशिप पाइए।'
+    },
+    sub: {
+      en: 'Just speak. I will guide you, one step at a time.',
+      te: 'మాట్లాడితే చాలు. నేను ఒక్కో అడుగూ చెబుతాను.',
+      hi: 'बस बोलिए। मैं एक-एक कदम बताऊँगा।'
+    },
+    start: { en: 'Start', te: 'ప్రారంభించండి', hi: 'शुरू करें' },
+    chooseLang: { en: 'Choose your language', te: 'మీ భాషను ఎంచుకోండి', hi: 'अपनी भाषा चुनिए' },
+    sample: {
+      en: 'Prototype. All scheme data is sample data. Always verify on the official site.',
+      te: 'ఇది ప్రోటోటైప్. పథకాల వివరాలు నమూనా మాత్రమే. ఎల్లప్పుడూ అధికారిక సైట్‌లో సరిచూడండి.',
+      hi: 'यह प्रोटोटाइप है। योजनाओं का डेटा नमूना है। हमेशा आधिकारिक साइट पर जाँचिए।'
+    },
+    sayStart: { en: 'Tap Start, or say "start".', te: '"ప్రారంభించండి" నొక్కండి, లేదా "start" అనండి.', hi: '"शुरू करें" दबाइए, या "start" बोलिए।' },
+    stepOf: { en: 'Step {n} of {total}', te: 'దశ {n} / {total}', hi: 'चरण {n} / {total}' },
+    tapMic: { en: 'Tap the mic, then speak', te: 'మైక్ నొక్కి, మాట్లాడండి', hi: 'माइक दबाइए, फिर बोलिए' },
+    listening: { en: 'Listening…', te: 'వింటున్నాను…', hi: 'सुन रहा हूँ…' },
+    heard: { en: 'I heard', te: 'నేను విన్నది', hi: 'मैंने सुना' },
+    typePlaceholder: { en: 'Or type here', te: 'లేదా ఇక్కడ టైప్ చేయండి', hi: 'या यहाँ लिखिए' },
+    send: { en: 'Send', te: 'పంపు', hi: 'भेजें' },
+    back: { en: 'Back', te: 'వెనక్కి', hi: 'पीछे' },
+    yes: { en: 'Yes, correct', te: 'అవును, సరైనది', hi: 'हाँ, सही है' },
+    no: { en: 'Galat hai', te: 'తప్పు', hi: 'गलत है' },
+    confirmTitle: { en: 'Is this right?', te: 'ఇది సరైనదేనా?', hi: 'क्या यह सही है?' },
+    confirmQ: {
+      en: 'You said: {v}. Is this correct? Say "yes" or "galat hai".',
+      te: 'మీరు చెప్పింది: {v}. ఇది సరైనదేనా? "అవును" లేదా "తప్పు" అనండి.',
+      hi: 'आपने कहा: {v}। क्या यह सही है? "हाँ" या "गलत है" बोलिए।'
+    },
+    confirmHint: {
+      en: 'Please say "yes" or "galat hai".',
+      te: 'దయచేసి "అవును" లేదా "తప్పు" అనండి.',
+      hi: 'कृपया "हाँ" या "गलत है" बोलिए।'
+    },
+    unclear: {
+      en: 'Sorry, I could not hear that clearly. Please say it again. Example: {ex}',
+      te: 'క్షమించండి, స్పష్టంగా వినపడలేదు. దయచేసి మళ్ళీ చెప్పండి. ఉదాహరణ: {ex}',
+      hi: 'माफ़ कीजिए, साफ़ सुनाई नहीं दिया। कृपया फिर से बोलिए। उदाहरण: {ex}'
+    },
+    example: { en: 'Example: {ex}', te: 'ఉదాహరణ: {ex}', hi: 'उदाहरण: {ex}' },
+    lenOff: {
+      en: 'I heard {got} digits, but I need {need}. I will not guess. Please say it again, or type it.',
+      te: 'నాకు {got} అంకెలు వినపడ్డాయి, కానీ {need} కావాలి. నేను ఊహించను. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.',
+      hi: 'मुझे {got} अंक सुनाई दिए, पर {need} चाहिए। मैं अंदाज़ा नहीं लगाऊँगा। फिर से बोलिए या टाइप कीजिए।'
+    },
+    notValid: {
+      en: 'That number does not look valid. I will not guess. Please say it again, or type it.',
+      te: 'ఈ నంబర్ సరిగా లేనట్లుంది. నేను ఊహించను. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.',
+      hi: 'यह नंबर सही नहीं लगता। मैं अंदाज़ा नहीं लगाऊँगा। फिर से बोलिए या टाइप कीजिए।'
+    },
+    optionsTitle: { en: 'Did you mean…', te: 'మీరు అనుకున్నది…', hi: 'क्या आपका मतलब…' },
+    optionsQ: {
+      en: 'I am not sure. Did you mean one of these? Tap one.',
+      te: 'నాకు ఖచ్చితంగా తెలియదు. వీటిలో ఏదైనా అనుకున్నారా? ఒకటి నొక్కండి.',
+      hi: 'मुझे पक्का नहीं पता। क्या आपका मतलब इनमें से कोई है? एक दबाइए।'
+    },
+    outScope: {
+      en: 'I can help only with education: courses and scholarships. For this, please visit your nearest Mee Seva or CSC centre.',
+      te: 'నేను చదువుకు సంబంధించి మాత్రమే సహాయం చేయగలను: కోర్సులు, స్కాలర్‌షిప్‌లు. దీనికి దయచేసి మీ దగ్గరలోని మీ సేవ లేదా CSC కేంద్రానికి వెళ్ళండి.',
+      hi: 'मैं केवल पढ़ाई में मदद कर सकता हूँ: कोर्स और स्कॉलरशिप। इसके लिए कृपया अपने नज़दीकी मी सेवा या CSC केंद्र जाइए।'
+    },
+    dangerTitle: { en: 'You may be in danger', te: 'మీరు ప్రమాదంలో ఉండవచ్చు', hi: 'आप ख़तरे में हो सकते हैं' },
+    dangerText: {
+      en: 'Call 112 (emergency) or 100 (police) right now. Tell someone near you. I am stopping here.',
+      te: '112 (అత్యవసరం) లేదా 100 (పోలీస్)కు ఇప్పుడే కాల్ చేయండి. మీ దగ్గరి వారికి చెప్పండి. నేను ఇక్కడ ఆపేస్తున్నాను.',
+      hi: 'अभी 112 (आपातकाल) या 100 (पुलिस) पर कॉल कीजिए। अपने पास किसी को बताइए। मैं यहीं रुक रहा हूँ।'
+    },
+    call112: { en: 'Call 112', te: 'కాల్ 112', hi: 'कॉल 112' },
+    call100: { en: 'Call 100', te: 'కాల్ 100', hi: 'कॉल 100' },
+    backNote: { en: 'Okay, going back one step.', te: 'సరే, ఒక అడుగు వెనక్కి వెళ్తున్నాను.', hi: 'ठीक है, एक कदम पीछे जा रहे हैं।' },
+    retryNote: { en: 'Okay, let us try again.', te: 'సరే, మళ్ళీ ప్రయత్నిద్దాం.', hi: 'ठीक है, फिर से कोशिश करते हैं।' },
+    noVoice: {
+      en: 'Voice is not available in this browser. Please type your answer.',
+      te: 'ఈ బ్రౌజర్‌లో వాయిస్ లేదు. దయచేసి టైప్ చేయండి.',
+      hi: 'इस ब्राउज़र में आवाज़ नहीं चलती। कृपया टाइप कीजिए।'
+    },
+    micDenied: {
+      en: 'The microphone is blocked. Allow it in Chrome settings, or type your answer.',
+      te: 'మైక్ బ్లాక్ అయింది. Chrome సెట్టింగ్స్‌లో అనుమతించండి, లేదా టైప్ చేయండి.',
+      hi: 'माइक बंद है। Chrome सेटिंग्स में अनुमति दीजिए, या टाइप कीजिए।'
+    },
+    noTts: {
+      en: 'This phone may have no voice for this language. You can still read the text on screen.',
+      te: 'ఈ ఫోన్‌లో ఈ భాషకు వాయిస్ లేకపోవచ్చు. స్క్రీన్‌పై ఉన్న అక్షరాలు చదవవచ్చు.',
+      hi: 'इस फ़ोन में इस भाषा की आवाज़ नहीं हो सकती। आप स्क्रीन पर लिखा पढ़ सकते हैं।'
+    },
+    found: {
+      en: 'I found {c} courses and {s} scholarships for you.',
+      te: 'మీకు {c} కోర్సులు, {s} స్కాలర్‌షిప్‌లు దొరికాయి.',
+      hi: 'आपके लिए {c} कोर्स और {s} स्कॉलरशिप मिली हैं।'
+    },
+    coursesTitle: { en: 'Courses for you', te: 'మీకు తగిన కోర్సులు', hi: 'आपके लिए कोर्स' },
+    schTitle: { en: 'Scholarships for you', te: 'మీకు తగిన స్కాలర్‌షిప్‌లు', hi: 'आपके लिए स्कॉलरशिप' },
+    incomeUpTo: { en: 'Family income up to ₹{v} (sample limit)', te: 'కుటుంబ ఆదాయం ₹{v} వరకు (నమూనా పరిమితి)', hi: 'पारिवारिक आय ₹{v} तक (नमूना सीमा)' },
+    choose: { en: 'Apply for this', te: 'దీనికి దరఖాస్తు చేయి', hi: 'इसके लिए आवेदन करें' },
+    verify: {
+      en: 'Sample data. Verify on the official site.',
+      te: 'నమూనా డేటా. అధికారిక సైట్‌లో సరిచూడండి.',
+      hi: 'नमूना डेटा। आधिकारिक साइट पर जाँचिए।'
+    },
+    open: { en: 'Official site', te: 'అధికారిక సైట్', hi: 'आधिकारिक साइट' },
+    noMatch: {
+      en: 'I found no sample scholarship that matches. Please visit your nearest Mee Seva or CSC centre for help.',
+      te: 'సరిపోయే నమూనా స్కాలర్‌షిప్ దొరకలేదు. సహాయం కోసం మీ దగ్గరలోని మీ సేవ లేదా CSC కేంద్రానికి వెళ్ళండి.',
+      hi: 'कोई मेल खाती नमूना स्कॉलरशिप नहीं मिली। मदद के लिए अपने नज़दीकी मी सेवा या CSC केंद्र जाइए।'
+    },
+    formIntro: {
+      en: 'Now we fill the form for: {name}. I will ask one field at a time.',
+      te: 'ఇప్పుడు {name} ఫారం నింపుదాం. ఒక్కో వివరం అడుగుతాను.',
+      hi: 'अब {name} का फ़ॉर्म भरते हैं। मैं एक-एक जानकारी पूछूँगा।'
+    },
+    summaryTitle: { en: 'Your form is ready', te: 'మీ ఫారం సిద్ధం', hi: 'आपका फ़ॉर्म तैयार है' },
+    summarySub: {
+      en: 'Copy these answers into the official form. This prototype does not submit anything.',
+      te: 'ఈ సమాధానాలను అధికారిక ఫారంలో కాపీ చేయండి. ఈ ప్రోటోటైప్ ఏమీ సమర్పించదు.',
+      hi: 'इन जवाबों को आधिकारिक फ़ॉर्म में भरिए। यह प्रोटोटाइप कुछ जमा नहीं करता।'
+    },
+    doneSpoken: {
+      en: 'All done. Please check the summary and verify on the official site.',
+      te: 'అంతా పూర్తయింది. సారాంశం చూసి, అధికారిక సైట్‌లో సరిచూడండి.',
+      hi: 'सब पूरा हुआ। कृपया सारांश देखिए और आधिकारिक साइट पर जाँचिए।'
+    },
+    copy: { en: 'Copy answers', te: 'సమాధానాలు కాపీ చేయి', hi: 'जवाब कॉपी करें' },
+    copied: { en: 'Copied', te: 'కాపీ అయింది', hi: 'कॉपी हो गया' },
+    startOver: { en: 'Start over', te: 'మళ్ళీ మొదలుపెట్టు', hi: 'फिर से शुरू करें' },
+    tapToSpeak: { en: 'Tap to speak', te: 'మాట్లాడటానికి నొక్కండి', hi: 'बोलने के लिए दबाइए' },
+    listeningTap: { en: 'Listening… tap to stop', te: 'వింటున్నాను… ఆపడానికి నొక్కండి', hi: 'सुन रहा हूँ… रोकने के लिए दबाइए' },
+    speakingTap: { en: 'Speaking… tap to interrupt', te: 'మాట్లాడుతున్నాను… ఆపడానికి నొక్కండి', hi: 'बोल रहा हूँ… रोकने के लिए दबाइए' },
+    noSpeechTap: {
+      en: 'I did not hear anything. Tap to speak again.',
+      te: 'ఏమీ వినపడలేదు. మళ్ళీ మాట్లాడటానికి నొక్కండి.',
+      hi: 'कुछ सुनाई नहीं दिया। फिर से बोलने के लिए दबाइए।'
+    },
+    netErr: {
+      en: 'Voice needs internet. Check your connection, or type your answer.',
+      te: 'వాయిస్‌కు ఇంటర్నెట్ కావాలి. కనెక్షన్ చూసుకోండి, లేదా టైప్ చేయండి.',
+      hi: 'आवाज़ के लिए इंटरनेट चाहिए। कनेक्शन देखिए, या टाइप कीजिए।'
+    },
+    typeOnly: { en: 'Type your answer below', te: 'దిగువన టైప్ చేయండి', hi: 'नीचे टाइप कीजिए' },
+    printPdf: { en: 'Download PDF', te: 'PDF డౌన్‌లోడ్ చేయి', hi: 'PDF डाउनलोड करें' },
+    printHint: {
+      en: 'The print window opens. Choose \'Save as PDF\' as the destination.',
+      te: 'ప్రింట్ విండో తెరుచుకుంటుంది. గమ్యస్థానంగా \'Save as PDF\' ఎంచుకోండి.',
+      hi: 'प्रिंट विंडो खुलेगी। गंतव्य में \'Save as PDF\' चुनिए।'
+    },
+    printTitle: {
+      en: 'Haq Saathi: my scholarship form answers',
+      te: 'హక్ సాథీ: నా స్కాలర్‌షిప్ ఫారం వివరాలు',
+      hi: 'हक़ साथी: मेरे स्कॉलरशिप फ़ॉर्म के जवाब'
+    },
+    answersTitle: { en: 'My answers', te: 'నా సమాధానాలు', hi: 'मेरे जवाब' },
+    docsTitle: { en: 'Documents to keep ready', te: 'సిద్ధంగా ఉంచుకోవాల్సిన పత్రాలు', hi: 'तैयार रखने वाले दस्तावेज़' },
+    printNote: {
+      en: 'Prototype. This PDF does not submit anything. Apply on the official site.',
+      te: 'ప్రోటోటైప్. ఈ PDF ఏమీ సమర్పించదు. అధికారిక సైట్‌లోనే దరఖాస్తు చేయండి.',
+      hi: 'प्रोटोटाइप। यह PDF कुछ जमा नहीं करता। आवेदन आधिकारिक साइट पर ही कीजिए।'
+    },
+    brandTitle: { en: 'Haq Saathi', te: 'హక్ సాథీ', hi: 'हक़ साथी' },
+    nameQ: {
+      en: 'What is your first name? Type it below or speak it.',
+      te: 'మీ మొదటి పేరు ఏంటి? కింద టైప్ చేయండి లేదా మాట్లాడండి.',
+      hi: 'आपका पहला नाम क्या है? नीचे लिखिए या बोलिए।'
+    },
+    nameHint: { en: 'Just the first name is enough.', te: 'మొదటి పేరు మాత్రమే చాలు.', hi: 'सिर्फ़ पहला नाम काफ़ी है।' },
+    hiName: { en: 'Hi {name}!', te: 'హాయ్ {name}!', hi: 'नमस्ते {name} जी!' },
+    nameAgain: {
+      en: 'Sorry, I did not catch the name. Please say or type it again.',
+      te: 'క్షమించండి, పేరు సరిగా వినపడలేదు. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.',
+      hi: 'माफ़ कीजिए, नाम साफ़ सुनाई नहीं दिया। फिर से बोलिए या लिखिए।'
+    },
+    langAgain: {
+      en: 'Please say Telugu, Hindi or English.',
+      te: 'దయచేసి తెలుగు, హిందీ లేదా ఇంగ్లీష్ అని చెప్పండి.',
+      hi: 'कृपया तेलुगु, हिंदी या अंग्रेज़ी बोलिए।'
+    }
+  };
+
+  // Lists (arrays of strings) per language.
+  const LISTS = {
+    docs: {
+      en: ['Aadhaar card', 'Marks memo of your last class', 'Caste certificate (if applicable)',
+        'Income certificate', 'Bank passbook (first page)', 'Passport-size photo'],
+      te: ['ఆధార్ కార్డు', 'చివరి తరగతి మార్కుల మెమో', 'కుల ధృవీకరణ పత్రం (వర్తిస్తే)',
+        'ఆదాయ ధృవీకరణ పత్రం', 'బ్యాంక్ పాస్‌బుక్ (మొదటి పేజీ)', 'పాస్‌పోర్ట్ సైజు ఫోటో'],
+      hi: ['आधार कार्ड', 'पिछली कक्षा की मार्कशीट', 'जाति प्रमाणपत्र (यदि लागू हो)',
+        'आय प्रमाणपत्र', 'बैंक पासबुक (पहला पन्ना)', 'पासपोर्ट साइज़ फ़ोटो']
+    }
+  };
+
+  function get(lang, key, vars) {
+    const entry = S[key];
+    let s = entry ? (entry[lang] || entry.en) : key;
+    if (vars) Object.keys(vars).forEach((k) => { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  }
+
+  function list(lang, key) {
+    const entry = LISTS[key];
+    return entry ? (entry[lang] || entry.en) : [];
+  }
+
+  const api = { get: get, list: list, S: S };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.HaqI18n = api;
+})(typeof window !== 'undefined' ? window : globalThis);

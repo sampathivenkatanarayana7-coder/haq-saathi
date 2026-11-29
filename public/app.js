@@ -1,0 +1,582 @@
+/* Haq Saathi - app controller. Continuous voice agent: greets, asks, listens, reads back, and keeps going.
+   All answers live in memory for this session only. */
+(function () {
+  'use strict';
+  const L = window.HaqLogic, D = window.HaqData, T = window.HaqI18n;
+  const LANGS = ['te', 'hi', 'en'];
+  const BCP = { te: 'te-IN', hi: 'hi-IN', en: 'en-IN' };
+  const LANG_NAME = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
+  // Greeting: Namaste / Namaskar / Welcome, in each language.
+  const GREETING = [
+    { lang: 'te', text: 'నమస్తే. నమస్కారం. స్వాగతం.' },
+    { lang: 'hi', text: 'नमस्ते। नमस्कार। स्वागत है।' },
+    { lang: 'en', text: 'Namaste. Namaskar. Welcome.' }
+  ];
+  const LISTEN_PHASES = ['welcome', 'name', 'ask', 'options', 'confirm'];
+  // The language question, said once in each language.
+  const LANG_ASK = [
+    { lang: 'en', text: 'Which language do you prefer: Telugu, Hindi or English?' },
+    { lang: 'te', text: 'మీకు ఏ భాష కావాలి: తెలుగు, హిందీ లేదా ఇంగ్లీష్?' },
+    { lang: 'hi', text: 'आपको कौन सी भाषा चाहिए: तेलुगु, हिंदी या अंग्रेज़ी?' }
+  ];
+  // Words people put in front of their name ("my name is Ravi").
+  const NAME_PREFIX = /^(my name is|name is|i am|i m|this is|naa name is|naa peru|na peru|నా పేరు|నేను|mera naam|mera nam|मेरा नाम है|मेरा नाम|मैं)\s+/i;
+  const NO_SPEECH_LIMIT = 3;
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SYN = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+
+  const state = {
+    phase: 'welcome',         // welcome | name | ask | options | confirm | summary | nomatch | stopped
+    stage: 'intro',           // intro (before Start) | lang (asking the language) | name (asking first name)
+    firstName: '',
+    lang: 'en', counts: { te: 0, hi: 0, en: 0 },
+    i: 0, answers: {}, pending: null, candidates: [], note: null, heard: '',
+    listening: false, speaking: false, auto: false, noSpeech: 0,
+    copied: false, ttsWarned: false
+  };
+  let rec = null;
+  let speakGen = 0;             // bumps on every new speech or interrupt; old queues stop
+  let listenTimer = null;
+
+  const t = (key, vars) => T.get(state.lang, key, vars);
+  const step = () => D.STEPS[state.i];
+  const stepOptions = (s) => (typeof s.options === 'function' ? s.options(state.answers) : s.options || []);
+
+  // ---------- language: reply in the language used most ----------
+  function setLang(l) {
+    state.lang = l;
+    state.counts = { te: 0, hi: 0, en: 0 };
+    state.counts[l] = 1;
+    render();
+  }
+  function countLang(l) {
+    if (!l) return;
+    state.counts[l] += 1;
+    const best = LANGS.slice().sort((a, b) => state.counts[b] - state.counts[a])[0];
+    if (state.counts[best] > state.counts[state.lang]) state.lang = best;
+  }
+
+  // ---------- speaking (queued, in short pieces, so long lists are read to the end) ----------
+  function pickVoice(code) {
+    const voices = SYN.getVoices();
+    return voices.find((v) => v.lang.replace('_', '-') === code) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(code.slice(0, 2))) || null;
+  }
+  function speakItems(items, onDone) {
+    if (!SYN) { if (onDone) onDone(); return; }
+    const gen = ++speakGen;
+    SYN.cancel();
+    const chunks = [];
+    items.forEach((it) => L.splitChunks(it.text).forEach((c) => chunks.push({ text: c, lang: it.lang || state.lang })));
+    if (!chunks.length) { if (onDone) onDone(); return; }
+    state.speaking = true; setMic();
+    let i = 0;
+    const next = () => {
+      if (gen !== speakGen) return;                 // interrupted or replaced
+      if (i >= chunks.length) {
+        state.speaking = false; setMic();
+        if (onDone) onDone();
+        return;
+      }
+      const c = chunks[i++];
+      const code = BCP[c.lang] || BCP.en;
+      const u = new SpeechSynthesisUtterance(c.text);
+      u.lang = code; u.rate = 0.9;
+      const v = pickVoice(code);
+      if (v) u.voice = v;
+      else if (SYN.getVoices().length && !state.ttsWarned) {
+        state.ttsWarned = true;
+        state.note = { kind: 'warn', text: t('noTts') };
+        render();
+      }
+      let done = false;
+      let guard = null;
+      const finish = () => { if (done) return; done = true; clearTimeout(guard); next(); };
+      guard = setTimeout(finish, 15000 + c.text.length * 120);   // never get stuck if an end event is missed
+      u.onend = finish;
+      u.onerror = finish;
+      SYN.speak(u);
+    };
+    next();
+  }
+  function say(text, l) {
+    speakItems([{ text: text, lang: l || state.lang }], afterSpeech);
+  }
+  function stopSpeaking() {
+    speakGen += 1;
+    if (SYN) SYN.cancel();
+    state.speaking = false;
+    setMic();
+  }
+  // a warning: shown on screen and read aloud, then the mic opens again
+  function warn(text) {
+    state.note = { kind: 'warn', text: text };
+    render();
+    say(text);
+  }
+
+  // ---------- continuous listening ----------
+  function afterSpeech() { scheduleListen(500); }
+  function scheduleListen(delay) {
+    if (!SR) return;                                 // no voice here: typing only, no loop
+    clearTimeout(listenTimer);
+    listenTimer = setTimeout(() => {
+      if (!state.auto || state.speaking || state.listening) return;
+      if (!LISTEN_PHASES.includes(state.phase)) return;
+      startListening();
+    }, delay == null ? 500 : delay);
+  }
+  function startListening() {
+    if (!SR) { state.auto = false; return; }
+    if (state.listening || state.speaking) return;
+    rec = new SR();
+    rec.lang = BCP[state.lang];
+    rec.interimResults = true;
+    rec.maxAlternatives = 3;
+    rec.continuous = false;
+    let final = null, error = null;
+    rec.onstart = () => { state.listening = true; setMic(); };
+    rec.onresult = (e) => {
+      const res = e.results[e.results.length - 1];
+      const alts = Array.from(res).map((a) => ({ t: a.transcript, c: a.confidence }));
+      state.heard = alts[0].t;
+      renderHeard();
+      if (res.isFinal) final = { alts: alts, conf: alts[0].c };
+    };
+    rec.onerror = (e) => { error = e.error; };
+    rec.onend = () => {
+      state.listening = false; setMic();
+      if (final) {
+        state.noSpeech = 0;
+        return handleInput(final.alts[0].t, { source: 'voice', alts: final.alts, conf: final.conf });
+      }
+      if (error === 'not-allowed' || error === 'service-not-allowed') { state.auto = false; return warn(t('micDenied')); }
+      if (error === 'aborted') return;               // we stopped it on purpose
+      if (error === 'network') { state.auto = false; return warn(t('netErr')); }
+      state.noSpeech += 1;
+      if (state.noSpeech >= NO_SPEECH_LIMIT) {
+        state.noSpeech = 0; state.auto = false;
+        return warn(t('noSpeechTap'));
+      }
+      scheduleListen(400);                           // quiet retry: just listen again
+    };
+    try { rec.start(); } catch (e) { state.auto = false; warn(t('noVoice')); }
+  }
+  // the big round button: tap to start, tap while listening to stop, tap while speaking to interrupt
+  function onMic() {
+    if (state.phase === 'welcome' && state.stage === 'intro') return startIntro();
+    if (!SR) return;
+    if (state.listening) { state.auto = false; try { rec.stop(); } catch (e) { /* already stopped */ } return; }
+    if (state.speaking) stopSpeaking();
+    state.auto = true; state.noSpeech = 0;
+    startListening();
+  }
+
+  // ---------- describing a stored value ----------
+  function describe(s, val) {
+    switch (s.type) {
+      case 'choice': {
+        const o = stepOptions(s).find((x) => x.id === val);
+        const d = o ? o.label[state.lang] : String(val);
+        return { display: d, spoken: d };
+      }
+      case 'amount': return { display: '₹' + L.fmtINR(val), spoken: L.spokenDigits(String(val), state.lang) };
+      case 'digits': return { display: L.group(val, s.group || 4), spoken: L.spokenDigits(val, state.lang) };
+      case 'id': return { display: val.split('').join(' '), spoken: L.spokenDigits(val, state.lang) };
+      default: return { display: val, spoken: val };
+    }
+  }
+
+  // ---------- parsing what the person said ----------
+  function parseStep(s, text, meta) {
+    const conf = meta.source === 'voice' && meta.conf > 0 ? meta.conf : 1; // 0 means "unknown"
+    if (s.type === 'choice') {
+      const opts = stepOptions(s);
+      const m = L.matchOptions(text, opts);
+      if (m.length === 1) return { ok: true, value: m[0] };
+      if (m.length > 1) return { candidates: m.slice(0, 3).map((id) => ({ value: id })) };
+      const f = L.fuzzy(text, opts);
+      if (f.length) return { candidates: f.map((id) => ({ value: id })) };
+      return { unclear: true };
+    }
+    if (s.type === 'amount') {
+      if (conf < 0.6) return { unclear: true };
+      const r = L.parseAmount(text);
+      return r.ok ? { ok: true, value: r.value } : { unclear: true };
+    }
+    if (s.type === 'text') {
+      const clean = text.replace(/\s+/g, ' ').trim();
+      if (clean.length < 2 || /\d/.test(clean)) return { unclear: true };
+      const seen = [];
+      (meta.alts || []).forEach((a) => {
+        const v = L.titleCase(a.t.replace(/\s+/g, ' ').trim());
+        if (v && !seen.includes(v)) seen.push(v);
+      });
+      if (meta.source === 'voice' && seen.length > 1 && meta.conf > 0 && meta.conf < 0.75) {
+        return { candidates: seen.slice(0, 3).map((v) => ({ value: v })) };
+      }
+      return { ok: true, value: L.titleCase(clean) };
+    }
+    // digits and ids: never guess
+    if (conf < 0.6) return { unclear: true };
+    const r = L.parseSeq(text, { letters: s.type === 'id', typed: meta.source === 'typed' });
+    if (!r.ok) return { unclear: true };
+    if (s.type === 'digits' && (r.value.length < s.min || r.value.length > s.max)) {
+      return { unclear: true, lenOff: { got: r.value.length, need: s.min === s.max ? s.min : s.min + '-' + s.max } };
+    }
+    if (s.valid && !s.valid.test(r.value)) return { unclear: true, invalid: true };
+    return { ok: true, value: r.value };
+  }
+
+  // ---------- flow ----------
+  // Opening: greeting in three languages, then the language question. Starts the voice agent.
+  function startIntro() {
+    state.stage = 'lang'; state.phase = 'welcome'; state.auto = true; state.noSpeech = 0;
+    state.note = { kind: 'info', text: GREETING.map((g) => g.text).join('  ·  ') };
+    render();
+    speakItems(GREETING.concat(LANG_ASK), afterSpeech);
+  }
+  // After a language is chosen: ask the first name, in that language.
+  function askName() {
+    state.phase = 'name'; state.stage = 'name'; state.note = null;
+    render();
+    say(t('nameQ'));
+  }
+  // The first name is saved and greeted, then the questions begin.
+  function handleName(text) {
+    const clean = text.replace(/\s+/g, ' ').replace(NAME_PREFIX, '').replace(/[.!?,]+$/, '').trim();
+    if (clean.length < 2 || clean.length > 30 || /\d/.test(clean)) return warn(t('nameAgain'));
+    state.firstName = L.titleCase(clean);
+    beginQuestions();
+  }
+  function beginQuestions() {
+    state.i = 0; state.answers = {}; state.heard = ''; state.auto = true;
+    ask({ kind: 'info', text: t('hiName', { name: state.firstName }) });
+  }
+  function ask(note) {
+    const s = step();
+    if (s.id === 'pick' && !D.matchScholarships(state.answers).length) return noMatch();
+    state.phase = 'ask'; state.pending = null; state.candidates = []; state.note = note || null;
+    const items = [];
+    if (note) items.push({ text: note.text, lang: state.lang });
+    if (s.id === 'pick') {
+      const sch = D.matchScholarships(state.answers);
+      const cou = D.matchCourses(state.answers);
+      items.push({ text: t('found', { c: cou.length, s: sch.length }), lang: state.lang });
+      items.push({ text: t('schTitle') + '.', lang: state.lang });
+      sch.forEach((x, i) => items.push({ text: (i + 1) + '. ' + x.name[state.lang] + '.', lang: state.lang }));
+      items.push({ text: t('coursesTitle') + '.', lang: state.lang });
+      cou.forEach((c, i) => items.push({ text: (i + 1) + '. ' + c.name[state.lang] + '.', lang: state.lang }));
+    }
+    items.push({ text: s.q[state.lang], lang: state.lang });
+    render();
+    speakItems(items, afterSpeech);
+  }
+  function noMatch() {
+    state.phase = 'nomatch'; state.note = null;
+    render();
+    say(t('noMatch'));
+  }
+  function toConfirm(value) {
+    state.pending = { value: value }; state.phase = 'confirm'; state.note = null;
+    const d = describe(step(), value);
+    render();
+    say(t('confirmQ', { v: d.spoken }));
+  }
+  function toOptions(cands) {
+    state.candidates = cands; state.phase = 'options'; state.note = null;
+    const names = cands.map((c) => describe(step(), c.value).spoken).join(', ');
+    render();
+    say(t('optionsQ') + ' ' + names);
+  }
+  function commit() {
+    const s = step();
+    state.answers[s.id] = state.pending.value;
+    state.pending = null; state.heard = '';
+    state.i += 1;
+    if (state.i >= D.STEPS.length) return finish();
+    let note = null;
+    if (step().id === 'name') {
+      const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+      note = { kind: 'info', text: t('formIntro', { name: sch.name[state.lang] }) };
+    }
+    ask(note);
+  }
+  function reject() {            // "galat hai" while confirming: ask the same question again
+    state.heard = '';
+    ask({ kind: 'info', text: t('retryNote') });
+  }
+  function goBack() {            // "galat hai" while a question is open: one step back
+    state.heard = '';
+    if (state.i === 0) return ask({ kind: 'info', text: t('retryNote') });
+    state.i -= 1;
+    delete state.answers[step().id];
+    ask({ kind: 'info', text: t('backNote') });
+  }
+  function finish() {
+    state.phase = 'summary'; state.note = null;
+    render();
+    say(t('doneSpoken'));
+  }
+  function restart() {
+    stopSpeaking();
+    if (rec) { try { rec.abort(); } catch (e) { /* ignore */ } }
+    state.phase = 'welcome'; state.stage = 'intro'; state.firstName = '';
+    state.i = 0; state.answers = {}; state.pending = null;
+    state.note = null; state.heard = ''; state.copied = false; state.auto = false;
+    render();
+  }
+
+  // ---------- safety ----------
+  function danger() {
+    stopSpeaking();
+    if (rec) { try { rec.abort(); } catch (e) { /* ignore */ } }
+    state.phase = 'stopped'; state.note = null; state.listening = false; state.auto = false;
+    render();
+    say(t('dangerText'));
+  }
+  function unclear(s, r) {
+    const ex = s.ex[state.lang];
+    let text;
+    if (r && r.lenOff) text = t('lenOff', r.lenOff) + ' ' + t('example', { ex: ex });
+    else if (r && r.invalid) text = t('notValid') + ' ' + t('example', { ex: ex });
+    else text = t('unclear', { ex: ex });
+    warn(text);
+  }
+
+  // ---------- input from voice or keyboard ----------
+  function handleInput(raw, meta) {
+    meta = meta || { source: 'typed', alts: [], conf: 0 };
+    const text = String(raw).trim();
+    if (!text || state.phase === 'stopped') return;
+    state.heard = text;
+    if (L.isDanger(text)) return danger();
+    countLang(L.detectLang(text));
+
+    if (state.phase === 'welcome') return handleWelcome(text);
+    if (state.phase === 'name') return handleName(text);
+    if (state.phase === 'summary' || state.phase === 'nomatch') return render();
+    if (state.phase === 'confirm') return handleConfirm(text);
+
+    if (L.isOutOfScope(text)) return warn(t('outScope'));
+    if (L.isBackCommand(text)) return state.phase === 'options' ? reject() : goBack();
+
+    const s = step();
+    const r = parseStep(s, text, meta);
+    if (r.ok) return toConfirm(r.value);
+    if (r.candidates) return toOptions(r.candidates);
+    return unclear(s, r);
+  }
+  function handleWelcome(text) {
+    if (state.stage !== 'lang') return startIntro();   // typed before Start: begin
+    const lg = L.langFromWord(text);
+    if (!lg) return warn(t('langAgain'));
+    setLang(lg);
+    askName();
+  }
+  function handleConfirm(text) {
+    if (L.isNo(text)) return reject();
+    if (L.isYes(text)) return commit();
+    warn(t('confirmHint'));
+  }
+
+  // ---------- rendering ----------
+  function pct() {
+    if (state.phase === 'summary') return 100;
+    if (state.phase === 'welcome') return 0;
+    return Math.round((state.i / D.STEPS.length) * 100);
+  }
+  function verifyHtml(item) {
+    const href = D.linkFor(item, state.answers.state);
+    return '<p class="verify">' + esc(t('verify')) + ' <a href="' + esc(href) + '" target="_blank" rel="noopener">' +
+      esc(t('open')) + ' ↗</a></p>';
+  }
+  function welcomeHtml() {
+    const start = state.stage === 'intro'
+      ? '<button class="btn primary" type="button" data-act="start">' + esc(t('start')) + '</button>' : '';
+    return '<section class="hero"><h1 class="brand-big">' + esc(t('brandTitle')) + '</h1>' +
+      '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start +
+      '<p class="fine">' + esc(t('sample')) + '</p></section>';
+  }
+  function nameHtml() {
+    return '<section><p class="eyebrow">' + esc(t('chooseLang')) + '</p><h1>' + esc(t('nameQ')) + '</h1>' +
+      '<p class="hint">' + esc(t('nameHint')) + '</p></section>';
+  }
+  function resultsHtml() {
+    const sch = D.matchScholarships(state.answers);
+    const courses = D.matchCourses(state.answers);
+    const l = state.lang;
+    const schCards = sch.map((s, i) =>
+      '<article class="card"><span class="num">' + (i + 1) + '</span><h3>' + esc(s.name[l]) + '</h3>' +
+      '<p>' + esc(s.info[l]) + '</p><p>' + esc(t('incomeUpTo', { v: L.fmtINR(s.maxIncome) })) + '</p>' +
+      verifyHtml(s) + '<button class="btn primary" type="button" data-act="choose" data-v="' + s.id + '">' +
+      esc(t('choose')) + '</button></article>').join('');
+    const courseCards = courses.map((c) =>
+      '<article class="card"><h3>' + esc(c.name[l]) + '</h3><p>' + esc(c.info[l]) + '</p>' + verifyHtml(c) + '</article>').join('');
+    return '<div>' + schCards + '</div>' +
+      '<section><h2>' + esc(t('coursesTitle')) + '</h2>' + courseCards + '</section>';
+  }
+  function askHtml() {
+    const s = step(), l = state.lang;
+    let h = '<section><p class="eyebrow">' + esc(t('stepOf', { n: state.i + 1, total: D.STEPS.length })) + '</p>' +
+      '<h1>' + esc(s.q[l]) + '</h1><p class="hint">' + esc(t('example', { ex: s.ex[l] })) + '</p>';
+    if (s.id === 'pick') h += '<h2>' + esc(t('schTitle')) + '</h2>' + resultsHtml();
+    else if (s.type === 'choice') {
+      h += '<div class="stack">' + stepOptions(s).map((o) =>
+        '<button class="btn" type="button" data-act="choose" data-v="' + o.id + '">' + esc(o.label[l]) + '</button>').join('') + '</div>';
+    }
+    if (state.i > 0) h += '<p><button class="btn link" type="button" data-act="back">← ' + esc(t('back')) + '</button></p>';
+    return h + '</section>';
+  }
+  function confirmHtml() {
+    const d = describe(step(), state.pending.value);
+    return '<section><p class="eyebrow">' + esc(t('stepOf', { n: state.i + 1, total: D.STEPS.length })) + '</p>' +
+      '<h1>' + esc(t('confirmTitle')) + '</h1><p class="bigvalue">' + esc(d.display) + '</p>' +
+      '<div class="row"><button class="btn primary" type="button" data-act="yes">' + esc(t('yes')) + '</button>' +
+      '<button class="btn" type="button" data-act="no">' + esc(t('no')) + '</button></div></section>';
+  }
+  function optionsHtml() {
+    return '<section><h1>' + esc(t('optionsTitle')) + '</h1><div class="stack">' +
+      state.candidates.map((c, i) => '<button class="btn" type="button" data-act="cand" data-i="' + i + '">' +
+        esc(describe(step(), c.value).display) + '</button>').join('') +
+      '<button class="btn link" type="button" data-act="no">' + esc(t('no')) + '</button></div></section>';
+  }
+  function summaryRows() {
+    return D.STEPS.filter((s) => s.id !== 'pick').map((s) =>
+      ({ label: s.label[state.lang], value: describe(s, state.answers[s.id]).display, raw: state.answers[s.id] }));
+  }
+  function docsHtml() {
+    return '<h3 style="margin-top:18px">' + esc(t('docsTitle')) + '</h3><ul class="checklist">' +
+      T.list(state.lang, 'docs').map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>';
+  }
+  function summaryHtml() {
+    const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+    const rows = summaryRows().map((r) => '<div><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) + '</dd></div>').join('');
+    return '<section><h1>' + esc(t('summaryTitle')) + '</h1><p class="hint">' + esc(t('summarySub')) + '</p>' +
+      '<article class="card"><h3>' + esc(sch.name[state.lang]) + '</h3>' + verifyHtml(sch) + '</article>' +
+      '<dl class="summary">' + rows + '</dl>' + docsHtml() + '<div class="stack" style="margin-top:20px">' +
+      '<button class="btn primary" type="button" data-act="pdf">' + esc(t('printPdf')) + '</button>' +
+      '<p class="hint" style="margin:0">' + esc(t('printHint')) + '</p>' +
+      '<a class="btn" target="_blank" rel="noopener" href="' + esc(D.linkFor(sch, state.answers.state)) + '">' + esc(t('open')) + ' ↗</a>' +
+      '<button class="btn" type="button" data-act="copy">' + esc(state.copied ? t('copied') : t('copy')) + '</button>' +
+      '<button class="btn link" type="button" data-act="restart">' + esc(t('startOver')) + '</button></div></section>';
+  }
+  function noMatchHtml() {
+    return '<section><h1>' + esc(t('noMatch')) + '</h1><div class="stack"><button class="btn primary" type="button" data-act="restart">' +
+      esc(t('startOver')) + '</button></div></section>';
+  }
+  function dangerHtml() {
+    return '<section class="danger-box"><h1>' + esc(t('dangerTitle')) + '</h1><p class="lead">' + esc(t('dangerText')) + '</p>' +
+      '<div class="stack"><a class="btn danger" href="tel:112">' + esc(t('call112')) + '</a>' +
+      '<a class="btn danger" href="tel:100">' + esc(t('call100')) + '</a>' +
+      '<button class="btn link" type="button" data-act="restart">' + esc(t('startOver')) + '</button></div></section>';
+  }
+  function renderHeard() {
+    const el = $('#heard');
+    el.hidden = !state.heard;
+    el.innerHTML = '<span>' + esc(t('heard')) + '</span>' + esc(state.heard);
+  }
+  function setMic() {
+    const btn = $('#mic');
+    btn.classList.toggle('listening', state.listening);
+    btn.classList.toggle('speaking', state.speaking);
+    btn.setAttribute('aria-pressed', String(state.listening));
+    let msg;
+    if (!SR) msg = t('typeOnly');
+    else if (state.listening) msg = t('listeningTap');
+    else if (state.speaking) msg = t('speakingTap');
+    else msg = t('tapToSpeak');
+    $('#status').textContent = msg;
+  }
+  function buildPrintArea() {
+    const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+    const rows = summaryRows().map((r) => '<tr><th>' + esc(r.label) + '</th><td>' + esc(r.value) + '</td></tr>').join('');
+    const docs = T.list(state.lang, 'docs').map((d) => '<li>' + esc(d) + '</li>').join('');
+    $('#printArea').innerHTML =
+      '<h1>' + esc(t('printTitle')) + '</h1>' +
+      '<h2>' + esc(sch.name[state.lang]) + '</h2>' +
+      '<p><strong>' + esc(t('open')) + ':</strong> ' + esc(D.linkFor(sch, state.answers.state)) + '</p>' +
+      '<h3>' + esc(t('answersTitle')) + '</h3><table class="print-table">' + rows + '</table>' +
+      '<h3>' + esc(t('docsTitle')) + '</h3><ul>' + docs + '</ul>' +
+      '<p class="print-note">' + esc(t('verify')) + ' ' + esc(t('printNote')) + '</p>';
+  }
+  function printSummary() {
+    buildPrintArea();
+    const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+    const oldTitle = document.title;
+    document.title = 'Haq Saathi - ' + sch.name.en;     // the suggested file name in the PDF
+    const restore = () => { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    window.print();
+  }
+  function render() {
+    document.documentElement.lang = state.lang;
+    const bar = $('#bar');
+    bar.style.width = pct() + '%';
+    bar.parentElement.setAttribute('aria-valuenow', String(pct()));
+    $('#langs').innerHTML = LANGS.map((l) => '<button class="chip" type="button" data-act="lang" data-l="' + l +
+      '" aria-pressed="' + (state.lang === l) + '">' + LANG_NAME[l] + '</button>').join('');
+    const note = state.note
+      ? '<div class="note ' + state.note.kind + '" role="status">' + esc(state.note.text) + '</div>' : '';
+    const views = {
+      welcome: welcomeHtml, name: nameHtml, ask: askHtml, options: optionsHtml, confirm: confirmHtml,
+      summary: summaryHtml, nomatch: noMatchHtml, stopped: dangerHtml
+    };
+    $('#screen').innerHTML = note + views[state.phase]();
+    const showDock = !['summary', 'nomatch', 'stopped'].includes(state.phase);
+    $('#langs').hidden = state.phase === 'welcome';
+    $('#dock').hidden = !showDock;
+    const input = $('#textIn');
+    input.placeholder = t('typePlaceholder');
+    $('#sendBtn').textContent = t('send');
+    const s = state.phase === 'ask' || state.phase === 'options' ? step() : null;
+    input.inputMode = s && (s.type === 'digits' || s.type === 'amount') ? 'numeric' : 'text';
+    setMic();
+    renderHeard();
+  }
+  // Language chips switch the interface and the reply language at once.
+  function setLangFromChip(l) { setLang(l); }
+
+  // ---------- events ----------
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'lang') setLangFromChip(b.dataset.l);
+    else if (act === 'start') startIntro();
+    else if (act === 'choose') toConfirm(b.dataset.v);
+    else if (act === 'cand') toConfirm(state.candidates[Number(b.dataset.i)].value);
+    else if (act === 'yes') commit();
+    else if (act === 'no') reject();
+    else if (act === 'back') goBack();
+    else if (act === 'restart') restart();
+    else if (act === 'copy') copySummary();
+    else if (act === 'pdf') printSummary();
+  });
+  $('#mic').addEventListener('click', onMic);
+  $('#textForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('#textIn');
+    const v = input.value;
+    input.value = '';
+    handleInput(v, { source: 'typed', alts: [], conf: 0 });
+  });
+  function copySummary() {
+    const sch = D.SCHOLARSHIPS.find((x) => x.id === state.answers.pick);
+    const lines = [sch.name[state.lang]].concat(summaryRows().map((r) => r.label + ': ' + r.value));
+    const text = lines.join('\n');
+    const done = () => { state.copied = true; render(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+  }
+
+  // small hook so tests and demos can inspect state
+  window.__haq = { state: state, handleInput: handleInput };
+  if (SYN) {
+    SYN.onvoiceschanged = () => {};
+    SYN.getVoices();                                 // some browsers load voices lazily
+  }
+  render();
+})();

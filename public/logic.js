@@ -1,0 +1,243 @@
+/* Haq Saathi - pure logic (no DOM). Works in the browser and in Node tests. */
+(function (root) {
+  'use strict';
+
+  // ---------- text normalising ----------
+  function normalize(text, opts) {
+    let s = String(text == null ? '' : text).toLowerCase();
+    // Devanagari and Telugu numerals -> ASCII digits
+    s = s.replace(/[\u0966-\u096F]/g, (c) => String(c.charCodeAt(0) - 0x0966));
+    s = s.replace(/[\u0C66-\u0C6F]/g, (c) => String(c.charCodeAt(0) - 0x0C66));
+    s = s.replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    // "s c" -> "sc", "b c" -> "bc" (spoken letters)
+    if (opts && opts.collapse) s = s.replace(/\b([a-z])\s(?=[a-z]\b)/g, '$1');
+    return s;
+  }
+  const isAscii = (s) => /^[\x00-\x7F]*$/.test(s);
+
+  // ---------- digit words in English, Hindi, Telugu ----------
+  const DIGIT_WORDS = {
+    0: ['zero', 'shunya', 'shoonya', 'sunna', 'sunnaa', 'జీరో', 'సున్న', 'సున్నా', 'शून्य', 'जीरो'],
+    1: ['one', 'ek', 'okati', 'okkati', 'ఒకటి', 'ఒక్కటి', 'एक'],
+    2: ['two', 'do', 'rendu', 'రెండు', 'दो'],
+    3: ['three', 'teen', 'tin', 'moodu', 'మూడు', 'तीन'],
+    4: ['four', 'char', 'chaar', 'naalugu', 'nalugu', 'నాలుగు', 'चार'],
+    5: ['five', 'panch', 'paanch', 'aidu', 'ఐదు', 'అయిదు', 'पांच', 'पाँच'],
+    6: ['six', 'chhe', 'chah', 'chhah', 'aaru', 'ఆరు', 'छह', 'छः', 'छे'],
+    7: ['seven', 'saat', 'edu', 'ఏడు', 'सात'],
+    8: ['eight', 'aath', 'enimidi', 'ఎనిమిది', 'आठ'],
+    9: ['nine', 'nau', 'tommidi', 'తొమ్మిది', 'नौ']
+  };
+  const SPOKEN = {
+    en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+    hi: ['शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ'],
+    te: ['సున్న', 'ఒకటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది']
+  };
+  const WORD2DIGIT = {};
+  Object.keys(DIGIT_WORDS).forEach((d) =>
+    DIGIT_WORDS[d].forEach((w) => { WORD2DIGIT[normalize(w)] = Number(d); }));
+
+  const toSet = (arr) => new Set(arr.map((w) => normalize(w)));
+  const DOUBLE = { double: 2, dabal: 2, 'డబుల్': 2, 'डबल': 2, triple: 3, 'ట్రిపుల్': 3, 'ट्रिपल': 3 };
+  const FILLER = toSet(['is', 'my', 'number', 'nambar', 'aadhaar', 'aadhar', 'mobile', 'phone', 'account',
+    'bank', 'the', 'it', 'and', 'mera', 'meri', 'hai', 'naa', 'ka', 'ki', 'నా', 'నంబర్', 'నెంబర్', 'మొబైల్',
+    'ఆధార్', 'ఉంది', 'ఇది', 'ఖాతా', 'मेरा', 'नंबर', 'नम्बर', 'है', 'आधार', 'मोबाइल', 'खाता', 'यह', 'ये']);
+  const LAKH = toSet(['lakh', 'lakhs', 'lac', 'lacs', 'లక్ష', 'లక్షలు', 'लाख']);
+  const THOUSAND = toSet(['thousand', 'hazar', 'hazaar', 'వేలు', 'వెయ్యి', 'हजार', 'हज़ार']);
+  const TEN = toSet(['ten', 'das', 'padi', 'పది', 'दस']);
+  // Anything that makes an amount ambiguous: we refuse to guess.
+  const AMBIGUOUS_NUM = toSet(['half', 'aadha', 'adha', 'సగం', 'आधा', 'hundred', 'sau', 'వంద', 'सौ',
+    'crore', 'కోటి', 'करोड़', 'eleven', 'twelve', 'fifteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty',
+    'seventy', 'eighty', 'ninety', 'bees', 'pachas', 'ఇరవై', 'యాభై', 'बीस', 'पचास']);
+
+  // ---------- reading numbers back ----------
+  function spokenDigits(value, lang) {
+    const words = SPOKEN[lang] || SPOKEN.en;
+    return String(value).split('').map((ch) => (/\d/.test(ch) ? words[Number(ch)] : ch)).join(', ');
+  }
+  function group(value, n) {
+    return String(value).replace(new RegExp('(.{' + n + '})(?=.)', 'g'), '$1 ');
+  }
+  function fmtINR(n) { return Number(n).toLocaleString('en-IN'); }
+
+  // ---------- parsing digit / id sequences ----------
+  // Never guesses: any unknown word makes the result not ok.
+  function parseSeq(text, opts) {
+    opts = opts || {};
+    const toks = normalize(text).split(' ').filter(Boolean);
+    let out = '';
+    let mult = 1;
+    const bad = [];
+    for (const tok of toks) {
+      if (DOUBLE[tok]) { mult = DOUBLE[tok]; continue; }
+      if (/^\d+$/.test(tok)) { out += tok.length === 1 ? tok.repeat(mult) : tok; mult = 1; continue; }
+      if (WORD2DIGIT[tok] !== undefined) { out += String(WORD2DIGIT[tok]).repeat(mult); mult = 1; continue; }
+      if (FILLER.has(tok)) continue;
+      if (opts.letters && /^[a-z]$/.test(tok)) { out += tok.toUpperCase(); mult = 1; continue; }
+      if (opts.typed && /^[a-z0-9]+$/.test(tok)) { out += tok.toUpperCase(); mult = 1; continue; }
+      bad.push(tok);
+    }
+    return { value: out, bad: bad, ok: bad.length === 0 && out.length > 0 };
+  }
+
+  // "2 lakh", "రెండు లక్షలు", "250000". Returns {ok, value}. Refuses vague input.
+  function parseAmount(text) {
+    let s = String(text).toLowerCase();
+    s = s.replace(/[\u0966-\u096F]/g, (c) => String(c.charCodeAt(0) - 0x0966));
+    s = s.replace(/[\u0C66-\u0C6F]/g, (c) => String(c.charCodeAt(0) - 0x0C66));
+    s = s.replace(/(\d),(?=\d)/g, '$1');
+    const toks = normalize(s).split(' ').filter(Boolean);
+    if (toks.some((t) => AMBIGUOUS_NUM.has(t))) return { ok: false };
+    let mult = 1;
+    toks.forEach((t) => { if (LAKH.has(t)) mult = 100000; else if (THOUSAND.has(t)) mult = 1000; });
+    const nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    const words = toks.filter((t) => WORD2DIGIT[t] !== undefined || TEN.has(t))
+      .map((t) => (TEN.has(t) ? 10 : WORD2DIGIT[t]));
+    const all = nums.length ? nums : words;
+    if (all.length !== 1) return { ok: false };
+    const value = Math.round(all[0] * mult);
+    if (mult === 1 && value < 1000) return { ok: false };
+    if (!(value > 0) || value > 100000000) return { ok: false };
+    return { ok: true, value: value };
+  }
+
+  // ---------- choices ----------
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(new Array(n).fill(0)));
+    for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+    }
+    return d[m][n];
+  }
+  // options: [{id, syn:[...]}] -> ids that clearly match
+  function matchOptions(text, options) {
+    const n = normalize(text, { collapse: true });
+    const padded = ' ' + n + ' ';
+    return options.filter((o) => o.syn.some((s) => {
+      const ns = normalize(s, { collapse: true });
+      if (!ns) return false;
+      return isAscii(ns) ? padded.includes(' ' + ns + ' ') : n.includes(ns);
+    })).map((o) => o.id);
+  }
+  // near misses (one typo away) -> up to 3 ids, best first
+  function fuzzy(text, options) {
+    const toks = normalize(text, { collapse: true }).split(' ').filter((t) => t.length >= 4);
+    const scored = [];
+    options.forEach((o) => {
+      let best = 99;
+      o.syn.forEach((s) => {
+        const ns = normalize(s, { collapse: true });
+        if (ns.length < 4 || ns.includes(' ')) return;
+        const allowed = ns.length >= 7 ? 2 : 1;
+        toks.forEach((t) => { const d = lev(t, ns); if (d <= allowed && d < best) best = d; });
+      });
+      if (best < 99) scored.push({ id: o.id, d: best });
+    });
+    return scored.sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.id);
+  }
+
+  // ---------- yes / no ----------
+  const YES = toSet(['yes', 'yeah', 'yep', 'correct', 'right', 'sahi', 'haan', 'han', 'ha', 'ji', 'ok', 'okay',
+    'avunu', 'avnu', 'sare', 'అవును', 'సరే', 'సరైనది', 'సరి', 'హాన్', 'हाँ', 'हां', 'हा', 'सही', 'ठीक', 'जी', 'येस', 'ओके']);
+  const NO = toSet(['no', 'nope', 'wrong', 'galat', 'nahi', 'nahin', 'kadu', 'kaadu', 'tappu', 'తప్పు', 'కాదు',
+    'గలత్', 'గలత', 'गलत', 'नहीं', 'नही', 'नो']);
+  const tokensOf = (t) => normalize(t).split(' ').filter(Boolean);
+  // near-misses of a few longer yes words (e.g. "okey", "correct" with a typo). Short words stay exact.
+  const FUZZY_YES = ['okay', 'correct', 'avunu', 'haan'];
+  const isYes = (t) => tokensOf(t).some((x) => YES.has(x) || (x.length >= 4 && FUZZY_YES.some((w) => lev(x, w) <= 1)));
+  const isNo = (t) => tokensOf(t).some((x) => NO.has(x));
+  // "galat hai" as a command: short, no digits (so "mobile no 98..." is not a command)
+  const isBackCommand = (t) => isNo(t) && tokensOf(t).length <= 3 && !/\d/.test(normalize(t));
+
+  // ---------- starting the conversation ----------
+  const START = toSet(['start', 'starts', 'started', 'begin', 'go', 'lets', 'chalo', 'shuru', 'cheyyi',
+    'cheyandi', 'ok', 'okay', 'sare', 'yes', 'haan', 'ji', 'modalupettu', 'prarambhinchu', 'prarambhinchandi']);
+  const START_INDIC = ['ప్రారంభ', 'మొదలు', 'స్టార్ట్', 'సరే', 'ఓకే', 'शुरू', 'चलो', 'प्रारंभ', 'ठीक'];
+  // "start" and similar, also with a small spelling slip ("strat", "begin" ...)
+  function isStart(text) {
+    const toks = tokensOf(text);
+    if (toks.some((x) => START.has(x) || (x.length >= 5 && (lev(x, 'start') <= 2 || lev(x, 'begin') <= 2)))) return true;
+    const n = normalize(text);
+    return START_INDIC.some((w) => n.includes(normalize(w)));
+  }
+
+  // "telugu", "హిందీ", "english" ... -> 'te' | 'hi' | 'en' | null
+  const LANG_ASCII = { te: ['telugu', 'telugoo'], hi: ['hindi', 'hindee'], en: ['english', 'angrezi', 'angreji', 'inglish'] };
+  const LANG_INDIC = { te: ['తెలుగు'], hi: ['హిందీ', 'हिन्दी', 'हिंदी'], en: ['ఇంగ్లీష్', 'ఇంగ్లిష్', 'इंग्लिश', 'अंग्रेज़ी'] };
+  function langFromWord(text) {
+    const n = normalize(text);
+    const toks = tokensOf(text);
+    for (const l of ['te', 'hi', 'en']) {
+      if (LANG_INDIC[l].some((w) => n.includes(normalize(w)))) return l;
+      if (toks.some((x) => x.length >= 5 && LANG_ASCII[l].some((w) => lev(x, w) <= 1))) return l;
+    }
+    return null;
+  }
+
+  // ---------- speaking long text in pieces (so reading never stops halfway) ----------
+  // Splits at sentence ends (. ! ? ; and the Hindi danda) and, for very long pieces, at commas.
+  function splitChunks(text) {
+    const parts = String(text == null ? '' : text).split(/(?<=[.!?;।॥])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach((p) => {
+      if (p.length <= 220) out.push(p);
+      else p.split(/(?<=,)\s+/).map((x) => x.trim()).filter(Boolean).forEach((x) => out.push(x));
+    });
+    return out;
+  }
+
+  // ---------- safety ----------
+  const DANGER_ASCII = ['suicide', 'kill myself', 'kill me', 'want to die', 'i will die', 'rape', 'kidnap',
+    'beating me', 'threatening me', 'bachao', 'aatmahatya', 'atmahatya', 'marna chahta', 'marna chahti',
+    'mar jaunga', 'mar jaungi', 'jaan se maar', 'dhamki', 'chachipovali', 'chanipovali', 'champestanu',
+    'champestaru', 'kapadandi', 'kaapadandi'];
+  const DANGER_INDIC = ['ఆత్మహత్య', 'చచ్చిపోవాలి', 'చనిపోవాలి', 'చంపేస్తా', 'చంపేస్తారు', 'కాపాడండి',
+    'కొడుతున్నారు', 'వేధిస్తున్నారు', 'బెదిరిస్తున్నారు', 'అత్యాచారం', 'आत्महत्या', 'मरना चाहता', 'मरना चाहती',
+    'मर जाना चाहता', 'बचाओ', 'मार रहे', 'धमकी', 'बलात्कार', 'जान से मार'];
+  const SCOPE_ASCII = ['job', 'jobs', 'naukri', 'naukari', 'vacancy', 'recruitment', 'court', 'lawyer', 'advocate',
+    'fir', 'legal', 'bail', 'divorce', 'vakil', 'police case', 'land dispute', 'property dispute'];
+  const SCOPE_INDIC = ['ఉద్యోగ', 'జాబ్', 'నౌకరి', 'కోర్టు', 'వకీలు', 'లాయర్', 'కేసు', 'బెయిల్',
+    'नौकरी', 'जॉब', 'अदालत', 'कोर्ट', 'वकील', 'मुकदमा', 'तलाक'];
+  function hasAny(text, ascii, indic) {
+    const n = normalize(text);
+    const padded = ' ' + n + ' ';
+    return ascii.some((w) => padded.includes(' ' + w + ' ')) || indic.some((w) => n.includes(normalize(w)));
+  }
+  const isDanger = (t) => hasAny(t, DANGER_ASCII, DANGER_INDIC);
+  const isOutOfScope = (t) => hasAny(t, SCOPE_ASCII, SCOPE_INDIC);
+
+  // ---------- which language did the user use? ----------
+  const HI_M = new Set(['haan', 'han', 'nahi', 'nahin', 'galat', 'hai', 'mera', 'meri', 'naam', 'kya', 'sahi',
+    'chahiye', 'mujhe', 'aap', 'hoon', 'main', 'mein', 'se', 'ko']);
+  const TE_M = new Set(['avunu', 'avnu', 'kaadu', 'kadu', 'sare', 'nenu', 'naa', 'naaku', 'meeru', 'enti',
+    'cheppandi', 'ledu', 'kavali', 'tappu', 'ela', 'undi', 'unnanu']);
+  const LOAN = new Set(['scholarship', 'form', 'certificate', 'course', 'courses', 'aadhaar', 'aadhar', 'inter',
+    'diploma', 'btech', 'engineering', 'nursing', 'degree', 'iti', 'oc', 'bc', 'sc', 'st', 'ap', 'ts', 'lakh',
+    'income', 'mobile', 'number', 'bank', 'account', 'ok', 'okay', 'start', 'andhra', 'pradesh', 'telangana']);
+  function detectLang(text) {
+    if (/[\u0C00-\u0C7F]/.test(text)) return 'te';
+    if (/[\u0900-\u097F]/.test(text)) return 'hi';
+    const real = normalize(text).split(' ')
+      .filter((t) => /^[a-z]{2,}$/.test(t) && !LOAN.has(t) && WORD2DIGIT[t] === undefined);
+    if (!real.length) return null;
+    let hi = 0, te = 0;
+    real.forEach((t) => { if (HI_M.has(t)) hi++; if (TE_M.has(t)) te++; });
+    if (hi > te) return 'hi';
+    if (te > hi) return 'te';
+    return hi === 0 ? 'en' : null;
+  }
+
+  const titleCase = (s) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+  const api = {
+    normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
+    matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
+    isStart, langFromWord, splitChunks
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.HaqLogic = api;
+})(typeof window !== 'undefined' ? window : globalThis);

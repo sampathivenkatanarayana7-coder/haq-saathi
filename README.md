@@ -1,44 +1,70 @@
-# Haq Saathi: Voice Helper for Scholarship Forms
+# Haq Saathi
 
-Haq Saathi is a voice-first web app that helps students after 10th, Inter or a degree find scholarships they qualify for, and fills the application form field by field. Users speak in Telugu, Hindi or English, or type with the text fallback.
+A voice-first helper in Telugu, Hindi and English for students in Andhra Pradesh and Telangana.
+After 10th, Inter or diploma, the student speaks, sees matching courses and scholarships, and is
+guided through **one** scholarship form, field by field. Education only: no jobs, no legal features.
 
-## Run it (one command)
+> Prototype. All scheme data is **sample data**. Every item links to the official site; always verify there.
 
-Requirements: Docker Desktop (or Docker Engine with the Compose plugin).
+## Run (one command)
 
-1. Download or clone this repository.
-2. Open a terminal in the project folder and run:
+```
+docker compose up --build
+```
 
-   docker compose up --build
+Open http://localhost:3000. No login, no secret keys, no `.env` file (no environment variables are used).
 
-3. Open http://localhost:3000 in your browser.
+### Without Docker (quick local check)
 
-To stop the app, press Ctrl+C, then run `docker compose down`.
+```
+python -m http.server 3000 --directory public
+```
 
-No API keys or `.env` file are needed. The app starts and shows its main screen without them.
+## Test
 
-## Using the voice features
+```
+node tests/logic.test.js          # parsing, digits, start/language words, safety (no install)
+npm i playwright && node tests/e2e.js   # full flow in headless Chrome (optional)
+```
 
-- Chrome on Android or desktop works best for speech.
-- The microphone works on localhost or over HTTPS. Allow microphone access when asked.
-- If speech is not supported or the microphone is blocked, use the text box and the buttons. The flow works the same way.
-- Say "galat hai" or "wrong" at any time to correct the last answer.
+## Using the voice on a phone
 
-## What the prototype does
+Chrome only allows the microphone on HTTPS or `localhost`. To try it on an Android phone:
+plug it in by USB, open `chrome://inspect/#devices` on the laptop, add port forwarding `3000 -> localhost:3000`,
+then open http://localhost:3000 on the phone. Voice needs Chrome and an internet connection (speech
+recognition runs on Google's servers). The text box works everywhere.
 
-1. Asks the user's highest class and state.
-2. Lists scholarships the user may qualify for (seeded sample data).
-3. Fills the chosen application form one field at a time, explains each field in plain words, suggests an answer from earlier answers, and asks for confirmation.
-4. Shows a final review and a document checklist.
+## How it behaves
 
-## Sample data and accuracy
+- Opening: the screen shows **Haq Saathi**. Tap **Start** (or the round button). The app greets with
+  **Namaste / Namaskar / Welcome** in Telugu, Hindi and English, then asks which language you prefer
+  (Telugu, Hindi or English). Say it or type it. It then asks your first name, greets you ("Hi <name>"),
+  and asks what you have studied, for example 10th, Inter or Diploma.
+- Continuous voice: after each question the mic opens by itself. The app reads long lists (scholarships,
+  courses) to the end in short pieces. The round button beside the words "Tap to speak" stops or interrupts
+  speech and starts listening again. Three silent turns in a row stop the auto-listening until you tap.
+- Everyday words are accepted, not only exact labels: for example "dasvi", "plus two", "cse", "adivasi",
+  "first one", "merit", "telengana", and small spelling slips such as "strat" or "okey".
+- At the end, **Download PDF** opens the print window with all answers, the documents checklist and the
+  official link. Choose "Save as PDF" as the destination.
 
-The scholarship names and eligibility notes are sample data for this prototype. Every item is marked "verify on the official site". Always check current rules on the official portal before applying. This app explains and prepares. It does not submit applications to any government portal.
+- One question per screen, progress bar, the words heard are shown, large mic button, text fallback.
+- Every saved value is read back for confirmation. "galat hai" (or *tappu*, *गलत है*) re-asks while confirming,
+  and goes back one step while a question is open.
+- Numbers and IDs are read digit by digit and are never guessed: wrong length or unknown words are refused with an example.
+- Unsure choice or name: 2-3 options are shown on screen and read aloud.
+- Replies follow the language the student used most (Telugu script, Devanagari or Latin Hinglish/Teluglish).
+- Out of scope (jobs, legal): says so and suggests a Mee Seva or CSC centre.
+- Danger words: shows 112 and 100 and stops.
+- Answers live only in memory for the session; nothing is stored or sent by this app.
 
-## Project layout
+## Files
 
-- docker-compose.yml: starts the app with one command, on port 3000.
-- Dockerfile: builds a small nginx container that serves the app.
-- nginx.conf: makes nginx listen on port 3000.
-- public/index.html: the whole app (HTML, CSS and JavaScript).
-- .env.example: placeholder file. Not required to run.
+| File | Purpose |
+|---|---|
+| `public/index.html`, `styles.css` | Page shell and calm, warm, mobile-first design |
+| `public/app.js` | Continuous voice agent, confirmation, rendering, PDF, safety |
+| `public/logic.js` | Pure parsing logic (digits, amounts, choices, yes/no, danger, language) |
+| `public/data.js` | Questions and SAMPLE courses and scholarships |
+| `public/i18n.js` | Interface text in te / hi / en |
+| `tests/` | Node logic tests and a browser end-to-end test |

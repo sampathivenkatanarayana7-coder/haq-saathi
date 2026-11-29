@@ -1,5 +1,4 @@
+# Tiny static server: no build step, no secrets, no .env needed.
 FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY public/ /usr/share/nginx/html/
-EXPOSE 3000
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 80

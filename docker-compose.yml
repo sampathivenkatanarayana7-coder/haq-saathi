@@ -1,6 +1,7 @@
+# One command:  docker compose up --build   ->  http://localhost:3000
 services:
   haq-saathi:
     build: .
     ports:
-      - "3000:3000"
+      - "3000:80"
     restart: unless-stopped
