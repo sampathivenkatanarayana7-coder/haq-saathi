@@ -135,3 +135,7 @@ dl.summary dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 700; word-break
   .mic-row { flex-wrap: wrap; }
   .privacy-note { flex: 1 1 100%; max-width: none; font-size: .66rem; }
 }
+/* computers and laptops: shown at 90% by default (as when the browser is zoomed to 90%); phones keep 100% */
+@media (min-width: 900px) {
+  html { zoom: 0.9; }
+}

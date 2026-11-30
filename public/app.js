@@ -495,6 +495,9 @@
     state.i = 0; state.answers = {}; state.pending = null; state.candidates = [];
     state.note = null; state.heard = ''; state.copied = false; state.auto = false;
     state.nameConfirm = false; state.partial = ''; state.needsTap = false; state.pendingSpeech = null;
+    state.noSpeech = 0; state.lastSpeech = null; state.numberSince = 0; state.speakWaits = 0;
+    state.listening = false; state.speaking = false; state.heard = '';
+    clearTimeout(listenTimer);
     const pa = document.getElementById('printArea'); if (pa) pa.innerHTML = '';   // the previous person's answers are removed
     const farewell = state.lang;                                  // the thank-you is said in the language in use
     state.lang = 'en';                                            // the start page is shown in English
@@ -679,8 +682,11 @@
   function welcomeHtml() {
     const start = state.stage === 'intro'
       ? '<button class="btn primary" type="button" data-act="start">' + esc(t('start')) + '</button>' : '';
+    // the language question is shown as text too, so the choices can be seen as well as heard
+    const ask = state.stage === 'lang'
+      ? '<h2 class="lang-ask">' + esc(t('langAsk')) + '</h2><p class="hint">' + esc(t('langOptions')) + '</p>' : '';
     return '<section class="hero"><h1 class="brand-big">' + esc(t('brandTitle')) + '</h1>' +
-      '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start +
+      '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start + ask +
       '<p class="fine">' + esc(t('sample')) + '</p>' +
       (state.stage === 'intro' ? '<p class="fine">' + esc(t('browserNote')) + '</p>' : '') + '</section>';
   }

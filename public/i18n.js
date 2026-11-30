@@ -245,6 +245,11 @@
       en: 'Please say English or Hindi.',
       hi: 'कृपया अंग्रेज़ी या हिंदी बोलिए।'
     },
+    langOptions: {
+      en: 'Say or type: English, Hindi, or Telugu.',
+      te: 'చెప్పండి లేదా టైప్ చేయండి: English, Hindi, లేదా Telugu.',
+      hi: 'बोलिए या लिखिए: English, हिंदी, या तेलुगु।'
+    },
     langAsk: {
       en: 'Which language do you prefer: English, Hindi, or Telugu?',
       hi: 'आप कौन सी भाषा चाहेंगे: अंग्रेज़ी, हिंदी या तेलुगु?'
