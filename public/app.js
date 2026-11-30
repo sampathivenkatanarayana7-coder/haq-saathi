@@ -493,6 +493,7 @@
     state.i = 0; state.answers = {}; state.pending = null; state.candidates = [];
     state.note = null; state.heard = ''; state.copied = false; state.auto = false;
     state.nameConfirm = false; state.partial = ''; state.needsTap = false; state.pendingSpeech = null;
+    const pa = document.getElementById('printArea'); if (pa) pa.innerHTML = '';   // the previous person's answers are removed
     const farewell = state.lang;                                  // the thank-you is said in the language in use
     state.lang = 'en';                                            // the start page is shown in English
     render();
@@ -671,7 +672,8 @@
       ? '<button class="btn primary" type="button" data-act="start">' + esc(t('start')) + '</button>' : '';
     return '<section class="hero"><h1 class="brand-big">' + esc(t('brandTitle')) + '</h1>' +
       '<p class="lead">' + esc(t('headline')).replace(/\n/g, '<br>') + '</p>' + start +
-      '<p class="fine">' + esc(t('sample')) + '</p></section>';
+      '<p class="fine">' + esc(t('sample')) + '</p>' +
+      (state.stage === 'intro' ? '<p class="fine">' + esc(t('browserNote')) + '</p>' : '') + '</section>';
   }
   function nameHtml() {
     return '<section><p class="eyebrow">' + esc(t('chooseLang')) + '</p><h1>' + esc(t('nameQ')) + '</h1>' +

@@ -207,6 +207,11 @@
     copiedSpoken: { en: 'Your answers are copied.', te: 'మీ సమాధానాలు కాపీ అయ్యాయి.', hi: 'आपके जवाब कॉपी हो गए।' },
     copyFail: { en: 'Copying did not work here. Please select the answers on the screen and copy them.', te: 'ఇక్కడ కాపీ కాలేదు. స్క్రీన్‌పై సమాధానాలు ఎంచుకుని కాపీ చేయండి.', hi: 'यहाँ कॉपी नहीं हो सका। स्क्रीन पर जवाब चुनकर कॉपी कीजिए।' },
     thanksBye: { en: 'Thank you for visiting. Have a nice day.', te: 'మమ్మల్ని సందర్శించినందుకు ధన్యవాదాలు. మీకు మంచి రోజు కావాలి.', hi: 'हमारे साथ जुड़ने के लिए धन्यवाद। आपका दिन शुभ हो।' },
+    browserNote: {
+      en: 'This app works best on a PC or laptop. It uses the voice feature built into your browser. If you cannot hear anything, try another browser (Chrome or Edge). If it still does not work, your browser cannot speak in this language.',
+      te: 'ఈ యాప్ PC లేదా ల్యాప్‌టాప్‌లో ఉత్తమంగా పనిచేస్తుంది. ఇది మీ బ్రౌజర్‌లో ఉన్న వాయిస్ ఫీచర్‌ను ఉపయోగిస్తుంది.',
+      hi: 'यह ऐप PC या लैपटॉप पर सबसे अच्छा चलता है। यह आपके ब्राउज़र में बनी आवाज़ की सुविधा का उपयोग करता है। अगर कुछ सुनाई न दे, तो दूसरा ब्राउज़र (Chrome या Edge) आज़माइए। फिर भी न चले, तो आपका ब्राउज़र इस भाषा में नहीं बोल सकता।'
+    },
     partialDigits: {
       en: 'I have {got} so far. The number needs {need} in all. Please say the rest.',
       te: 'ఇప్పటికి {got} వచ్చాయి. మొత్తం {need} కావాలి. మిగిలినవి చెప్పండి.',

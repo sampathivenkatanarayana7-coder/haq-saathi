@@ -148,3 +148,11 @@ test('state: "other" asks for a name', () => {
   assert.ok(L.isOtherState('other')); assert.ok(L.isOtherState('doosra')); assert.ok(L.isOtherState('अन्य'));
   assert.ok(!L.isOtherState('Telangana'));
 });
+test('confirmation: "not correct" is a no, not a yes', () => {
+  for (const t of ['not correct', 'not right', 'not ok', "isn't correct"]) {
+    assert.strictEqual(L.isYes(t), false, t + ' must not be yes');
+    assert.strictEqual(L.isNo(t), true, t + ' must be no');
+  }
+  for (const t of ['yes', 'correct', 'haan', 'sahi hai', 'ok']) assert.strictEqual(L.isYes(t), true, t);
+  for (const t of ['no', 'go back', 'galat hai']) assert.strictEqual(L.isNo(t), true, t);
+});

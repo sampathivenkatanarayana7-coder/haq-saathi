@@ -14,6 +14,7 @@ const FAKE = `window.__spoken=[]; const fake={speaking:false,cancel(){},resume()
   await p.addInitScript(FAKE); await p.goto('http://localhost:3122/');
   const type = async (v) => { await p.fill('#textIn', v); await p.press('#textIn', 'Enter'); await p.waitForTimeout(1800); };
   // the first start screen: language buttons visible
+  assert.ok((await p.textContent('#screen')).includes('works best on a PC or laptop'), 'the browser note is on the start page');
   assert.ok(!(await p.isVisible('#langs')), 'no language buttons on the first start page, as in the photo');
   await p.click('[data-act=start]'); await p.waitForTimeout(3000);
   await type('hindi'); await type('ravi kumar'); await type('yes');

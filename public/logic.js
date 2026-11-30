@@ -148,8 +148,19 @@
   const tokensOf = (t) => normalize(t).split(' ').filter(Boolean);
   // near-misses of a few longer yes words (e.g. "okey", "correct" with a typo). Short words stay exact.
   const FUZZY_YES = ['okay', 'correct', 'avunu', 'haan'];
-  const isYes = (t) => tokensOf(t).some((x) => YES.has(x) || (x.length >= 4 && FUZZY_YES.some((w) => lev(x, w) <= 1)));
-  const isNo = (t) => tokensOf(t).some((x) => NO.has(x));
+  // a negation next to a yes word means no: "not correct", "isn't right", "galat hai", "nahi sahi"
+  const NEGATE = toSet(['not', 'no', 'never', 'nahi', 'nahin', 'galat', 'wrong', 'incorrect', 'isnt', 'isn', 'dont', 'nope']);
+  const isYes = (t) => {
+    const toks = tokensOf(t);
+    if (toks.some((x) => NEGATE.has(x))) return false;
+    return toks.some((x) => YES.has(x) || (x.length >= 4 && FUZZY_YES.some((w) => lev(x, w) <= 1)));
+  };
+  // "not correct", "isn't right": a negation next to a yes word is a no
+  const isNo = (t) => {
+    const toks = tokensOf(t);
+    if (toks.some((x) => NEGATE.has(x)) && toks.some((x) => YES.has(x))) return true;
+    return toks.some((x) => NO.has(x));
+  };
   // "galat hai" as a command: short, no digits (so "mobile no 98..." is not a command)
   const isBackCommand = (t) => isNo(t) && tokensOf(t).length <= 3 && !/\d/.test(normalize(t));
 
