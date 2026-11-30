@@ -21,43 +21,50 @@
   // ---------- the questions, one per screen ----------
   // All states and union territories of India. Short names and older names are accepted too.
   const STATE_LIST = [
-    { id: 'ap', label: { en: 'Andhra Pradesh', te: 'Andhra Pradesh', hi: 'आंध्र प्रदेश' }, syn: ['andhra pradesh', 'andhra', 'andra pradesh', 'ap', 'ఆంధ్రప్రదేశ్', 'ఆంధ్ర', 'ఏపీ', 'आंध्र प्रदेश', 'आंध्र'] },
-    { id: 'ar', label: { en: 'Arunachal Pradesh', te: 'Arunachal Pradesh', hi: 'अरुणाचल प्रदेश' }, syn: ['arunachal pradesh', 'arunachal', 'अरुणाचल प्रदेश', 'अरुणाचल'] },
-    { id: 'as', label: { en: 'Assam', te: 'Assam', hi: 'असम' }, syn: ['assam', 'असम'] },
-    { id: 'br', label: { en: 'Bihar', te: 'Bihar', hi: 'बिहार' }, syn: ['bihar', 'बिहार'] },
-    { id: 'cg', label: { en: 'Chhattisgarh', te: 'Chhattisgarh', hi: 'छत्तीसगढ़' }, syn: ['chhattisgarh', 'chattisgarh', 'chhatisgarh', 'cg', 'छत्तीसगढ़', 'छत्तीसगढ'] },
-    { id: 'ga', label: { en: 'Goa', te: 'Goa', hi: 'गोवा' }, syn: ['goa', 'गोवा'] },
-    { id: 'gj', label: { en: 'Gujarat', te: 'Gujarat', hi: 'गुजरात' }, syn: ['gujarat', 'गुजरात'] },
-    { id: 'hr', label: { en: 'Haryana', te: 'Haryana', hi: 'हरियाणा' }, syn: ['haryana', 'हरियाणा'] },
-    { id: 'hp', label: { en: 'Himachal Pradesh', te: 'Himachal Pradesh', hi: 'हिमाचल प्रदेश' }, syn: ['himachal pradesh', 'himachal', 'हिमाचल प्रदेश', 'हिमाचल'] },
-    { id: 'jh', label: { en: 'Jharkhand', te: 'Jharkhand', hi: 'झारखंड' }, syn: ['jharkhand', 'jharkhad', 'झारखंड', 'झारखण्ड'] },
-    { id: 'ka', label: { en: 'Karnataka', te: 'Karnataka', hi: 'कर्नाटक' }, syn: ['karnataka', 'karnatak', 'कर्नाटक'] },
-    { id: 'kl', label: { en: 'Kerala', te: 'Kerala', hi: 'केरल' }, syn: ['kerala', 'केरल', 'केरला'] },
-    { id: 'mp', label: { en: 'Madhya Pradesh', te: 'Madhya Pradesh', hi: 'मध्य प्रदेश' }, syn: ['madhya pradesh', 'mp', 'मध्य प्रदेश', 'मध्यप्रदेश'] },
-    { id: 'mh', label: { en: 'Maharashtra', te: 'Maharashtra', hi: 'महाराष्ट्र' }, syn: ['maharashtra', 'maharastra', 'महाराष्ट्र'] },
-    { id: 'mn', label: { en: 'Manipur', te: 'Manipur', hi: 'मणिपुर' }, syn: ['manipur', 'मणिपुर'] },
-    { id: 'ml', label: { en: 'Meghalaya', te: 'Meghalaya', hi: 'मेघालय' }, syn: ['meghalaya', 'मेघालय'] },
-    { id: 'mz', label: { en: 'Mizoram', te: 'Mizoram', hi: 'मिज़ोरम' }, syn: ['mizoram', 'मिजोरम', 'मिज़ोरम'] },
-    { id: 'nl', label: { en: 'Nagaland', te: 'Nagaland', hi: 'नागालैंड' }, syn: ['nagaland', 'नागालैंड'] },
-    { id: 'od', label: { en: 'Odisha', te: 'Odisha', hi: 'ओडिशा' }, syn: ['odisha', 'orissa', 'ओडिशा', 'उड़ीसा'] },
-    { id: 'pb', label: { en: 'Punjab', te: 'Punjab', hi: 'पंजाब' }, syn: ['punjab', 'पंजाब'] },
-    { id: 'rj', label: { en: 'Rajasthan', te: 'Rajasthan', hi: 'राजस्थान' }, syn: ['rajasthan', 'राजस्थान'] },
-    { id: 'sk', label: { en: 'Sikkim', te: 'Sikkim', hi: 'सिक्किम' }, syn: ['sikkim', 'सिक्किम'] },
-    { id: 'tn', label: { en: 'Tamil Nadu', te: 'Tamil Nadu', hi: 'तमिलनाडु' }, syn: ['tamil nadu', 'tamilnadu', 'tn', 'तमिलनाडु'] },
-    { id: 'ts', label: { en: 'Telangana', te: 'Telangana', hi: 'तेलंगाना' }, syn: ['telangana', 'telengana', 'telangna', 'ts', 'తెలంగాణ', 'तेलंगाना'] },
-    { id: 'tr', label: { en: 'Tripura', te: 'Tripura', hi: 'त्रिपुरा' }, syn: ['tripura', 'त्रिपुरा'] },
-    { id: 'up', label: { en: 'Uttar Pradesh', te: 'Uttar Pradesh', hi: 'उत्तर प्रदेश' }, syn: ['uttar pradesh', 'up', 'उत्तर प्रदेश', 'यूपी'] },
-    { id: 'ut', label: { en: 'Uttarakhand', te: 'Uttarakhand', hi: 'उत्तराखंड' }, syn: ['uttarakhand', 'uttaranchal', 'उत्तराखंड', 'उत्तराखण्ड'] },
-    { id: 'wb', label: { en: 'West Bengal', te: 'West Bengal', hi: 'पश्चिम बंगाल' }, syn: ['west bengal', 'bengal', 'wb', 'पश्चिम बंगाल', 'बंगाल'] },
-    { id: 'an', label: { en: 'Andaman and Nicobar Islands', te: 'Andaman and Nicobar Islands', hi: 'अंडमान और निकोबार द्वीप समूह' }, syn: ['andaman and nicobar islands', 'andaman nicobar', 'andaman', 'अंडमान', 'अंडमान और निकोबार'] },
-    { id: 'ch', label: { en: 'Chandigarh', te: 'Chandigarh', hi: 'चंडीगढ़' }, syn: ['chandigarh', 'चंडीगढ़', 'चंडीगढ'] },
-    { id: 'dd', label: { en: 'Dadra and Nagar Haveli and Daman and Diu', te: 'Dadra and Nagar Haveli and Daman and Diu', hi: 'दादरा और नगर हवेली और दमन और दीव' }, syn: ['dadra and nagar haveli', 'daman and diu', 'daman', 'diu', 'दमन', 'दीव', 'दादरा'] },
-    { id: 'dl', label: { en: 'Delhi', te: 'Delhi', hi: 'दिल्ली' }, syn: ['delhi', 'new delhi', 'nct of delhi', 'दिल्ली'] },
-    { id: 'jk', label: { en: 'Jammu and Kashmir', te: 'Jammu and Kashmir', hi: 'जम्मू और कश्मीर' }, syn: ['jammu and kashmir', 'jammu', 'kashmir', 'j&k', 'जम्मू', 'कश्मीर', 'जम्मू और कश्मीर'] },
-    { id: 'la', label: { en: 'Ladakh', te: 'Ladakh', hi: 'लद्दाख' }, syn: ['ladakh', 'लद्दाख'] },
-    { id: 'ld', label: { en: 'Lakshadweep', te: 'Lakshadweep', hi: 'लक्षद्वीप' }, syn: ['lakshadweep', 'लक्षद्वीप'] },
-    { id: 'py', label: { en: 'Puducherry', te: 'Puducherry', hi: 'पुडुचेरी' }, syn: ['puducherry', 'pondicherry', 'pondy', 'पुडुचेरी', 'पुदुचेरी'] }
+    { id: 'ap', label: { en: 'Andhra Pradesh', te: 'ఆంధ్రప్రదేశ్', hi: 'आंध्र प्रदेश' }, syn: ['andhra pradesh', 'andhra', 'andra pradesh', 'ap', 'ఆంధ్రప్రదేశ్', 'ఆంధ్ర', 'ఏపీ', 'आंध्र प्रदेश', 'आंध्र'] },
+    { id: 'ar', label: { en: 'Arunachal Pradesh', te: 'అరుణాచల్ ప్రదేశ్', hi: 'अरुणाचल प्रदेश' }, syn: ['arunachal pradesh', 'arunachal', 'अरुणाचल प्रदेश', 'अरुणाचल'] },
+    { id: 'as', label: { en: 'Assam', te: 'అస్సాం', hi: 'असम' }, syn: ['assam', 'असम'] },
+    { id: 'br', label: { en: 'Bihar', te: 'బీహార్', hi: 'बिहार' }, syn: ['bihar', 'बिहार'] },
+    { id: 'cg', label: { en: 'Chhattisgarh', te: 'ఛత్తీస్గఢ్', hi: 'छत्तीसगढ़' }, syn: ['chhattisgarh', 'chattisgarh', 'chhatisgarh', 'cg', 'छत्तीसगढ़', 'छत्तीसगढ'] },
+    { id: 'ga', label: { en: 'Goa', te: 'గోవా', hi: 'गोवा' }, syn: ['goa', 'गोवा'] },
+    { id: 'gj', label: { en: 'Gujarat', te: 'గుజరాత్', hi: 'गुजरात' }, syn: ['gujarat', 'गुजरात'] },
+    { id: 'hr', label: { en: 'Haryana', te: 'హరియాణా', hi: 'हरियाणा' }, syn: ['haryana', 'हरियाणा'] },
+    { id: 'hp', label: { en: 'Himachal Pradesh', te: 'హిమాచల్ ప్రదేశ్', hi: 'हिमाचल प्रदेश' }, syn: ['himachal pradesh', 'himachal', 'हिमाचल प्रदेश', 'हिमाचल'] },
+    { id: 'jh', label: { en: 'Jharkhand', te: 'జార్ఖండ్', hi: 'झारखंड' }, syn: ['jharkhand', 'jharkhad', 'झारखंड', 'झारखण्ड'] },
+    { id: 'ka', label: { en: 'Karnataka', te: 'కర్ణాటక', hi: 'कर्नाटक' }, syn: ['karnataka', 'karnatak', 'कर्नाटक'] },
+    { id: 'kl', label: { en: 'Kerala', te: 'కేరళ', hi: 'केरल' }, syn: ['kerala', 'केरल', 'केरला'] },
+    { id: 'mp', label: { en: 'Madhya Pradesh', te: 'మధ్య ప్రదేశ్', hi: 'मध्य प्रदेश' }, syn: ['madhya pradesh', 'mp', 'मध्य प्रदेश', 'मध्यप्रदेश'] },
+    { id: 'mh', label: { en: 'Maharashtra', te: 'మహారాష్ట్ర', hi: 'महाराष्ट्र' }, syn: ['maharashtra', 'maharastra', 'महाराष्ट्र'] },
+    { id: 'mn', label: { en: 'Manipur', te: 'మణిపూర్', hi: 'मणिपुर' }, syn: ['manipur', 'मणिपुर'] },
+    { id: 'ml', label: { en: 'Meghalaya', te: 'మేఘాలయ', hi: 'मेघालय' }, syn: ['meghalaya', 'मेघालय'] },
+    { id: 'mz', label: { en: 'Mizoram', te: 'మిజోరం', hi: 'मिज़ोरम' }, syn: ['mizoram', 'मिजोरम', 'मिज़ोरम'] },
+    { id: 'nl', label: { en: 'Nagaland', te: 'నాగాలాండ్', hi: 'नागालैंड' }, syn: ['nagaland', 'नागालैंड'] },
+    { id: 'od', label: { en: 'Odisha', te: 'ఒడిశా', hi: 'ओडिशा' }, syn: ['odisha', 'orissa', 'ओडिशा', 'उड़ीसा'] },
+    { id: 'pb', label: { en: 'Punjab', te: 'పంజాబ్', hi: 'पंजाब' }, syn: ['punjab', 'पंजाब'] },
+    { id: 'rj', label: { en: 'Rajasthan', te: 'రాజస్థాన్', hi: 'राजस्थान' }, syn: ['rajasthan', 'राजस्थान'] },
+    { id: 'sk', label: { en: 'Sikkim', te: 'సిక్కిం', hi: 'सिक्किम' }, syn: ['sikkim', 'सिक्किम'] },
+    { id: 'tn', label: { en: 'Tamil Nadu', te: 'తమిళనాడు', hi: 'तमिलनाडु' }, syn: ['tamil nadu', 'tamilnadu', 'tn', 'तमिलनाडु'] },
+    { id: 'ts', label: { en: 'Telangana', te: 'తెలంగాణ', hi: 'तेलंगाना' }, syn: ['telangana', 'telengana', 'telangna', 'ts', 'తెలంగాణ', 'तेलंगाना'] },
+    { id: 'tr', label: { en: 'Tripura', te: 'త్రిపుర', hi: 'त्रिपुरा' }, syn: ['tripura', 'त्रिपुरा'] },
+    { id: 'up', label: { en: 'Uttar Pradesh', te: 'ఉత్తర ప్రదేశ్', hi: 'उत्तर प्रदेश' }, syn: ['uttar pradesh', 'up', 'उत्तर प्रदेश', 'यूपी'] },
+    { id: 'ut', label: { en: 'Uttarakhand', te: 'ఉత్తరాఖండ్', hi: 'उत्तराखंड' }, syn: ['uttarakhand', 'uttaranchal', 'उत्तराखंड', 'उत्तराखण्ड'] },
+    { id: 'wb', label: { en: 'West Bengal', te: 'పశ్చిమ బెంగాల్', hi: 'पश्चिम बंगाल' }, syn: ['west bengal', 'bengal', 'wb', 'पश्चिम बंगाल', 'बंगाल'] },
+    { id: 'an', label: { en: 'Andaman and Nicobar Islands', te: 'అండమాన్ మరియు నికోబార్ దీవులు', hi: 'अंडमान और निकोबार द्वीप समूह' }, syn: ['andaman and nicobar islands', 'andaman nicobar', 'andaman', 'अंडमान', 'अंडमान और निकोबार'] },
+    { id: 'ch', label: { en: 'Chandigarh', te: 'చండీగఢ్', hi: 'चंडीगढ़' }, syn: ['chandigarh', 'चंडीगढ़', 'चंडीगढ'] },
+    { id: 'dd', label: { en: 'Dadra and Nagar Haveli and Daman and Diu', te: 'దాద్రా మరియు నగర్ హవేలీ మరియు దమన్ మరియు దీవ్', hi: 'दादरा और नगर हवेली और दमन और दीव' }, syn: ['dadra and nagar haveli', 'daman and diu', 'daman', 'diu', 'दमन', 'दीव', 'दादरा'] },
+    { id: 'dl', label: { en: 'Delhi', te: 'ఢిల్లీ', hi: 'दिल्ली' }, syn: ['delhi', 'new delhi', 'nct of delhi', 'दिल्ली'] },
+    { id: 'jk', label: { en: 'Jammu and Kashmir', te: 'జమ్మూ మరియు కాశ్మీర్', hi: 'जम्मू और कश्मीर' }, syn: ['jammu and kashmir', 'jammu', 'kashmir', 'j&k', 'जम्मू', 'कश्मीर', 'जम्मू और कश्मीर'] },
+    { id: 'la', label: { en: 'Ladakh', te: 'లడఖ్', hi: 'लद्दाख' }, syn: ['ladakh', 'लद्दाख'] },
+    { id: 'ld', label: { en: 'Lakshadweep', te: 'లక్షద్వీప్', hi: 'लक्षद्वीप' }, syn: ['lakshadweep', 'लक्षद्वीप'] },
+    { id: 'py', label: { en: 'Puducherry', te: 'పుదుచ్చేరి', hi: 'पुडुचेरी' }, syn: ['puducherry', 'pondicherry', 'pondy', 'पुडुचेरी', 'पुदुचेरी'] }
   ];
+  // PLACEHOLDER, NOT A VERIFIED FORMAT. The real income-certificate number differs between
+  // state portals. VERIFY it on the official AP / Telangana portal, then change min/max here.
+  // For a number that contains letters, set pattern to a RegExp instead of null.
+  const INCOME_CERT = { min: 6, max: 10, pattern: null };
+  INCOME_CERT.valid = INCOME_CERT.pattern ||
+    new RegExp('^\\d{' + INCOME_CERT.min + ',' + INCOME_CERT.max + '}$');
+
   const STEPS = [
     {
       id: 'level', type: 'choice',
@@ -149,10 +156,10 @@
       ex: tr('"2 3 4 5 6 7 8 9 0 1 2 3"', '"2 3 4 5 6 7 8 9 0 1 2 3"', '"2 3 4 5 6 7 8 9 0 1 2 3"')
     },
     {
-      id: 'cert', type: 'digits', min: 6, max: 10, group: 5, valid: /^\d{6,10}$/,
+      id: 'cert', type: 'digits', min: INCOME_CERT.min, max: INCOME_CERT.max, group: 5, valid: INCOME_CERT.valid,
       label: tr('Income certificate no.', 'ఆదాయ ధృవీకరణ పత్రం నం.', 'आय प्रमाणपत्र नं.'),
       q: tr('Say your income certificate number, digit by digit. For testing, any 6 to 10 digits.',
-        'Say your income certificate number, digit by digit. For testing, any 6 to 10 digits.',
+        'మీ ఆదాయ ధృవీకరణ పత్రం నంబర్ ఒక్కో అంకె చెప్పండి.',
         'अपना आय प्रमाणपत्र नंबर एक-एक अंक बोलिए। परीक्षण के लिए 6 से 10 अंक कोई भी।'),
       ex: tr('"1 2 3 4 5 6"', '"1 2 3 4 5 6"', '"1 2 3 4 5 6"')
     },
@@ -209,7 +216,7 @@
     { id: 'c1', level: ['tenth'], interest: ['engineering'],
       name: tr('Polytechnic Diploma (3 years)', 'పాలిటెక్నిక్ డిప్లొమా (3 సంవత్సరాలు)', 'पॉलिटेक्निक डिप्लोमा (3 साल)'),
       info: tr('Admission through POLYCET', 'POLYCET ద్వారా ప్రవేశం', 'POLYCET से प्रवेश'),
-      link: { ap: 'https://polycetap.nic.in', ts: 'https://sbtet.telangana.gov.in' } },
+      link: { ap: 'https://polycetap.nic.in', ts: 'https://sbtet.telangana.gov.in', any: 'https://www.aicte-india.org' } },
     { id: 'c2', level: ['tenth', 'inter'], interest: ['skill'],
       name: tr('ITI trade courses (1-2 years)', 'ఐటీఐ ట్రేడ్ కోర్సులు (1-2 సంవత్సరాలు)', 'आईटीआई ट्रेड कोर्स (1-2 साल)'),
       info: tr('Electrician, fitter, welder and more', 'ఎలక్ట్రీషియన్, ఫిట్టర్, వెల్డర్ మొదలైనవి', 'इलेक्ट्रीशियन, फिटर, वेल्डर आदि'),
@@ -217,19 +224,19 @@
     { id: 'c3', level: ['tenth'], interest: ['medical', 'degree'],
       name: tr('Intermediate (BiPC / MPC / MEC / CEC)', 'ఇంటర్మీడియట్ (BiPC / MPC / MEC / CEC)', 'इंटरमीडिएट (BiPC / MPC / MEC / CEC)'),
       info: tr('2 years, then degree or professional courses', '2 సంవత్సరాలు, తర్వాత డిగ్రీ లేదా ప్రొఫెషనల్ కోర్సులు', '2 साल, फिर डिग्री या प्रोफेशनल कोर्स'),
-      link: { ap: 'https://bie.ap.gov.in', ts: 'https://tgbie.cgg.gov.in' } },
+      link: { ap: 'https://bie.ap.gov.in', ts: 'https://tgbie.cgg.gov.in', any: 'https://www.education.gov.in' } },
     { id: 'c4', level: ['inter'], interest: ['engineering'],
       name: tr('B.Tech (4 years)', 'బీటెక్ (4 సంవత్సరాలు)', 'बीटेक (4 साल)'),
       info: tr('Admission through EAPCET', 'EAPCET ద్వారా ప్రవేశం', 'EAPCET से प्रवेश'),
-      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://eapcet.tgche.ac.in' } },
+      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://eapcet.tgche.ac.in', any: 'https://www.aicte-india.org' } },
     { id: 'c5', level: ['inter'], interest: ['medical'],
       name: tr('B.Sc Nursing / B.Pharmacy / Paramedical', 'బి.ఎస్సీ నర్సింగ్ / బి.ఫార్మసీ / పారామెడికల్', 'बी.एससी नर्सिंग / बी.फार्मेसी / पैरामेडिकल'),
       info: tr('3-4 years, entrance exam needed', '3-4 సంవత్సరాలు, ప్రవేశ పరీక్ష అవసరం', '3-4 साल, प्रवेश परीक्षा ज़रूरी'),
-      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://knruhs.telangana.gov.in' } },
+      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://knruhs.telangana.gov.in', any: 'https://www.education.gov.in' } },
     { id: 'c6', level: ['inter'], interest: ['degree'],
       name: tr('Degree: BA / B.Sc / B.Com (3 years)', 'డిగ్రీ: BA / B.Sc / B.Com (3 సంవత్సరాలు)', 'डिग्री: BA / B.Sc / B.Com (3 साल)'),
       info: tr('Online degree admissions', 'ఆన్‌లైన్ డిగ్రీ ప్రవేశాలు', 'ऑनलाइन डिग्री प्रवेश'),
-      link: { ap: 'https://www.apsche.ap.gov.in', ts: 'https://dost.cgg.gov.in' } },
+      link: { ap: 'https://www.apsche.ap.gov.in', ts: 'https://dost.cgg.gov.in', any: 'https://www.ugc.gov.in' } },
     { id: 'c7', level: ['inter', 'diploma'], interest: ['skill'],
       name: tr('Short skill certificate courses', 'షార్ట్ స్కిల్ సర్టిఫికెట్ కోర్సులు', 'शॉर्ट स्किल सर्टिफिकेट कोर्स'),
       info: tr('A few weeks to 6 months', 'కొన్ని వారాల నుండి 6 నెలలు', 'कुछ हफ्तों से 6 महीने'),
@@ -237,11 +244,11 @@
     { id: 'c8', level: ['diploma'], interest: ['engineering'],
       name: tr('B.Tech lateral entry (3 years)', 'బీటెక్ లేటరల్ ఎంట్రీ (3 సంవత్సరాలు)', 'बीटेक लेटरल एंट्री (3 साल)'),
       info: tr('Direct second-year entry through ECET', 'ECET ద్వారా నేరుగా రెండో సంవత్సరంలో ప్రవేశం', 'ECET से सीधे दूसरे साल में प्रवेश'),
-      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://ecet.tgche.ac.in' } },
+      link: { ap: 'https://cets.apsche.ap.gov.in', ts: 'https://ecet.tgche.ac.in', any: 'https://www.aicte-india.org' } },
     { id: 'c9', level: ['diploma'], interest: ['medical', 'degree'],
       name: tr('Degree or allied-health bridge courses', 'డిగ్రీ లేదా అలైడ్ హెల్త్ బ్రిడ్జ్ కోర్సులు', 'डिग्री या अलाइड हेल्थ ब्रिज कोर्स'),
       info: tr('Ask your college about eligibility', 'అర్హత గురించి మీ కాలేజీని అడగండి', 'पात्रता के बारे में अपने कॉलेज से पूछिए'),
-      link: { ap: 'https://www.apsche.ap.gov.in', ts: 'https://dost.cgg.gov.in' } }
+      link: { ap: 'https://www.apsche.ap.gov.in', ts: 'https://dost.cgg.gov.in', any: 'https://www.ugc.gov.in' } }
   ];
 
   // ---------- SAMPLE scholarships ----------
@@ -281,11 +288,19 @@
       typeof a.income === 'number' && a.income <= s.maxIncome);
   }
   const NATIONAL_LINK = 'https://scholarships.gov.in/';
-  function linkFor(item, st) { return item.link[st] || item.link.any || NATIONAL_LINK; }
+  const COURSE_HOME = 'https://www.education.gov.in';
+  function linkFor(item, st) {
+    const direct = item.link[st] || item.link.any;
+    if (direct) return direct;
+    // A course must never fall back to the scholarship portal.
+    return Array.isArray(item.interest) ? COURSE_HOME : NATIONAL_LINK;
+  }
+  // The "no scholarship match" screen still shows these courses and a Back button.
+  function noMatchPlan(a) { return { courses: matchCourses(a) }; }
 
   SCHOLARSHIPS.forEach((x) => { x.keys = keysOf(x.id); });
 
-  const api = { STEPS, COURSES, SCHOLARSHIPS, matchCourses, matchScholarships, linkFor, tr };
+  const api = { STEPS, COURSES, SCHOLARSHIPS, INCOME_CERT, matchCourses, matchScholarships, noMatchPlan, linkFor, tr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HaqData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

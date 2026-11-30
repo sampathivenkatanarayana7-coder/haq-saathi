@@ -151,7 +151,7 @@ test('state: "other" asks for a name', () => {
 test('confirmation: "not correct" is a no, not a yes', () => {
   for (const t of ['not correct', 'not right', 'not ok', "isn't correct"]) {
     assert.strictEqual(L.isYes(t), false, t + ' must not be yes');
-    assert.strictEqual(L.isNo(t), true, t + ' must be no');
+    assert.strictEqual(L.isNegation(t), true, t + ' must be a negation');
   }
   for (const t of ['yes', 'correct', 'haan', 'sahi hai', 'ok']) assert.strictEqual(L.isYes(t), true, t);
   for (const t of ['no', 'go back', 'galat hai']) assert.strictEqual(L.isNo(t), true, t);

@@ -81,13 +81,64 @@
   }
 
   // "2 lakh", "రెండు లక్షలు", "250000". Returns {ok, value}. Refuses vague input.
+  // A monthly figure is not a yearly income. Never store it as one.
+  const MONTHLY = toSet(['month', 'monthly', 'mth', 'per month', 'mah', 'mahina', 'mahine', 'maheena',
+    'maheen', 'nela', 'nelaki', 'nelaku', 'nelalo', 'p m', 'pm']);
+  const MONTHLY_INDIC = ['माह', 'महीना', 'महीने', 'प्रति माह', 'నెల', 'నెలకు', 'ప్రతి నెల'];
+  function isMonthly(text) {
+    const n = normalize(text);
+    const padded = ' ' + n + ' ';
+    for (const w of MONTHLY) { if (padded.includes(' ' + w + ' ')) return true; }
+    return MONTHLY_INDIC.some((w) => n.includes(normalize(w)));
+  }
+  // "dedh lakh" (1.5) and "dhai lakh" (2.5) are common spoken forms.
+  const FRACTION = {};
+  [['dedh', 1.5], ['dedha', 1.5], ['dhedh', 1.5], ['डेढ़', 1.5], ['डेढ', 1.5], ['ఒకటిన్నర', 1.5],
+    ['dhai', 2.5], ['dhaai', 2.5], ['ढाई', 2.5], ['రెండున్నర', 2.5]].forEach((pair) => {
+    FRACTION[normalize(pair[0])] = pair[1];
+  });
+
+  // ---------- reading numbers back ----------
+  // Money is read as "1 lakh 50 thousand", not as a string of digits.
+  const AMOUNT_UNITS = {
+    en: ['lakh', 'thousand'],
+    hi: ['लाख', 'हज़ार'],
+    te: ['లక్ష', 'వేలు']
+  };
+  function spokenAmount(value, lang) {
+    const n = Math.round(Number(value));
+    if (!(n > 0)) return String(value);
+    const units = AMOUNT_UNITS[lang] || AMOUNT_UNITS.en;
+    const lakh = Math.floor(n / 100000);
+    const thousand = Math.floor((n % 100000) / 1000);
+    const rest = n % 1000;
+    const parts = [];
+    if (lakh) parts.push(lakh + ' ' + units[0]);
+    if (thousand) parts.push(thousand + ' ' + units[1]);
+    if (rest) parts.push(String(rest));
+    return parts.join(' ');
+  }
+
+  // ---------- parsing digit / id sequences ----------
+  // Never guesses: any unknown word makes the result not ok.
   function parseAmount(text) {
     let s = String(text).toLowerCase();
     s = s.replace(/[\u0966-\u096F]/g, (c) => String(c.charCodeAt(0) - 0x0966));
     s = s.replace(/[\u0C66-\u0C6F]/g, (c) => String(c.charCodeAt(0) - 0x0C66));
     s = s.replace(/(\d),(?=\d)/g, '$1');
+    if (isMonthly(text)) return { ok: false, monthly: true };
     const toks = normalize(s).split(' ').filter(Boolean);
     if (toks.some((t) => AMBIGUOUS_NUM.has(t))) return { ok: false };
+    // "dedh lakh" / "dhai lakh": a half needs a clear unit, otherwise refuse.
+    const frac = toks.map((t) => FRACTION[t]).find((v) => v !== undefined);
+    if (frac !== undefined) {
+      const units = toks.filter((t) => LAKH.has(t) || THOUSAND.has(t));
+      const extraNums = toks.filter((t) => /^\d+(?:\.\d+)?$/.test(t) || WORD2DIGIT[t] !== undefined || TEN.has(t));
+      // One unit and no extra number: "dedh lakh". "dedh lakh 50 thousand" is ambiguous, so refuse.
+      if (units.length !== 1 || extraNums.length) return { ok: false };
+      const halfValue = Math.round(frac * (LAKH.has(units[0]) ? 100000 : 1000));
+      return { ok: true, value: halfValue };
+    }
     let mult = 1;
     toks.forEach((t) => { if (LAKH.has(t)) mult = 100000; else if (THOUSAND.has(t)) mult = 1000; });
     const nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
@@ -155,12 +206,23 @@
     if (toks.some((x) => NEGATE.has(x))) return false;
     return toks.some((x) => YES.has(x) || (x.length >= 4 && FUZZY_YES.some((w) => lev(x, w) <= 1)));
   };
-  // "not correct", "isn't right": a negation next to a yes word is a no
-  const isNo = (t) => {
-    const toks = tokensOf(t);
-    if (toks.some((x) => NEGATE.has(x)) && toks.some((x) => YES.has(x))) return true;
-    return toks.some((x) => NO.has(x));
-  };
+  // ---------- saying "no" to a confirmation ----------
+  // "not correct" contains "correct", so isYes alone would accept it. This check is used only by the
+  // yes/no confirmation. It is deliberately not part of isNo, because isBackCommand reuses isNo.
+  // Hindi: नहीं (not), गलत (wrong), सही नहीं / ठीक नहीं (not correct / not okay).
+  // Telugu: కాదు (is not), తప్పు (wrong), సరికాదు (not correct).
+  const NEGATION_ASCII = ['not', 'no', 'nope', 'never', 'incorrect', 'wrong', 'nahi', 'nahin',
+    'galat', 'kadu', 'kaadu', 'tappu', 'sahi nahi', 'theek nahi', 'sari kadu'];
+  const NEGATION_INDIC = ['नहीं', 'नही', 'गलत', 'सही नहीं', 'ठीक नहीं', 'కాదు', 'తప్పు', 'సరికాదు', 'సరి కాదు'];
+  // "isn't" becomes "isn t" after normalising, so the two words are matched together.
+  const APOSTROPHE_NO = /(?:^|\s)(?:isn|aren|doesn|don|wasn|weren|won|couldn|shouldn|wouldn|didn)\s+t(?:\s|$)/;
+  function isNegation(text) {
+    const n = normalize(text, { collapse: true });
+    if (!n) return false;
+    return hasAny(n, NEGATION_ASCII, NEGATION_INDIC) || APOSTROPHE_NO.test(' ' + n + ' ');
+  }
+  // isNo stays narrow, because isBackCommand reuses it. The confirmation uses isNegation (see below).
+  const isNo = (t) => tokensOf(t).some((x) => NO.has(x));
   // "galat hai" as a command: short, no digits (so "mobile no 98..." is not a command)
   const isBackCommand = (t) => isNo(t) && tokensOf(t).length <= 3 && !/\d/.test(normalize(t));
 
@@ -312,8 +374,20 @@
 
   const titleCase = (s) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
+  // A jobs/legal word inside a course sentence ("job oriented course") is still an education answer.
+  const EDUCATION_ASCII = ['course', 'courses', 'study', 'studies', 'studying', 'college', 'school',
+    'scholarship', 'scholarships', 'exam', 'exams', 'entrance', 'admission', 'admissions', 'degree',
+    'diploma', 'inter', 'iti', 'btech', 'polytechnic', 'padhai', 'padhna', 'chaduvu'];
+  const EDUCATION_INDIC = ['కోర్సు', 'కోర్స్', 'చదువు', 'చదవాలి', 'పరీక్ష', 'కళాశాల', 'స్కాలర్షిప్',
+    'कोर्स', 'पढ़ाई', 'पढ़ना', 'परीक्षा', 'कॉलेज', 'स्कॉलरशिप'];
+  function isEducationText(text) { return hasAny(text, EDUCATION_ASCII, EDUCATION_INDIC); }
+  // True only when the sentence asks for jobs/legal help and is not about a course.
+  function isScopeRefusal(text) { return isOutOfScope(text) && !isEducationText(text); }
+
+  // ---------- which language did the user use? ----------
   const api = {
-    normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, group, fmtINR, parseSeq, parseAmount,
+    normalize, DIGIT_WORDS, SPOKEN, WORD2DIGIT, spokenDigits, spokenAmount, group, fmtINR, parseSeq, parseAmount,
+    isMonthly, isNegation, isEducationText, isScopeRefusal,
     matchOptions, fuzzy, lev, isYes, isNo, isBackCommand, isDanger, isOutOfScope, detectLang, titleCase,
     isStart, langFromWord, splitChunks, isRepeatCommand, matchState, isOtherState, langSwitch, isVoiceChange
   };

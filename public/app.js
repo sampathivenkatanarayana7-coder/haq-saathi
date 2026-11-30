@@ -290,7 +290,7 @@
         const d = o ? o.label[state.lang] : String(val);
         return { display: d, spoken: d };
       }
-      case 'amount': return { display: '₹' + L.fmtINR(val), spoken: L.spokenDigits(String(val), state.lang) };
+      case 'amount': return { display: '₹' + L.fmtINR(val), spoken: L.spokenAmount(val, state.lang) };
       case 'digits': return { display: L.group(val, s.group || 4), spoken: L.spokenDigits(val, state.lang) };
       case 'id': return { display: val.split('').join(' '), spoken: L.spokenDigits(val, state.lang) };
       default: return { display: val, spoken: val };
@@ -327,7 +327,9 @@
       return { unclear: true };
     }
     if (s.type === 'amount') {
-      const vals = uniq(alternatives(text, meta).map((x) => L.parseAmount(x)).filter((r) => r.ok).map((r) => r.value));
+      const parsed = alternatives(text, meta).map((x) => L.parseAmount(x));
+      const vals = uniq(parsed.filter((r) => r.ok).map((r) => r.value));
+      if (parsed.some((r) => r.monthly)) return { monthly: true };
       if (vals.length === 1) return { ok: true, value: vals[0] };
       if (vals.length > 1) return { candidates: vals.slice(0, 3).map((v) => ({ value: v })) };
       return { unclear: true };
@@ -552,14 +554,21 @@
     if (state.phase === 'summary' || state.phase === 'nomatch') return render();
     if (state.phase === 'confirm') return handleConfirm(text);
 
-    if (L.isOutOfScope(text)) return warn(t('outScope'));
+    // A name is free text, so the jobs/legal guard runs before it is accepted as a name.
+    if (step().type === 'text' && L.isScopeRefusal(text)) return warn(t('outScope'));
     if (L.isBackCommand(text)) return state.phase === 'options' ? reject() : goBack();
 
     const s = step();
-    if (s.id === 'state') return stateInput(text);
+    if (s.id === 'state') {
+      if (L.isScopeRefusal(text)) return warn(t('outScope'));
+      return stateInput(text);
+    }
     const r = parseStep(s, text, meta);
     if (r.ok) { state.partial = ''; return toConfirm(r.value); }
     if (r.candidates) return toOptions(r.candidates);
+    // Only after the answer failed to parse: a jobs/legal sentence is refused.
+    if (L.isScopeRefusal(text)) return warn(t('outScope'));
+    if (r.monthly) return warn(t('monthlyIncome'));
     const isNum = s.type === 'digits' || s.type === 'id';
     if (r.partial) {
       // part of a number, and the person has stopped: say how many were heard and ask again from the start
@@ -613,7 +622,7 @@
     askName();
   }
   function handleConfirm(text) {
-    if (L.isNo(text)) return reject();
+    if (L.isNegation(text) || L.isNo(text)) return reject();
     if (L.isYes(text)) return commit();
     warn(t('confirmHint'));
   }
@@ -742,8 +751,15 @@
       '<button class="btn link" type="button" data-act="restart">' + esc(t('startOver')) + '</button></div></section>';
   }
   function noMatchHtml() {
-    return '<section><h1>' + esc(t('noMatch')) + '</h1><div class="stack"><button class="btn primary" type="button" data-act="restart">' +
-      esc(t('startOver')) + '</button></div></section>';
+    const courses = D.noMatchPlan(state.answers).courses;
+    const l = state.lang;
+    const cards = courses.map((c) =>
+      '<article class="card"><h3>' + esc(c.name[l]) + '</h3><p>' + esc(c.info[l]) + '</p>' + verifyHtml(c) + '</article>').join('');
+    return '<section><h1>' + esc(t('noMatch')) + '</h1>' +
+      '<h2>' + esc(t('coursesTitle')) + '</h2>' + cards +
+      '<div class="stack" style="margin-top:20px">' +
+      '<button class="btn primary" type="button" data-act="back">← ' + esc(t('back')) + '</button>' +
+      '<button class="btn link" type="button" data-act="restart">' + esc(t('startOver')) + '</button></div></section>';
   }
   function dangerHtml() {
     return '<section class="danger-box"><h1>' + esc(t('dangerTitle')) + '</h1><p class="lead">' + esc(t('dangerText')) + '</p>' +
