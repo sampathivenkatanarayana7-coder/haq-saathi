@@ -192,6 +192,7 @@
   }
   function startListening() {
     if (!SR) { state.auto = false; return; }
+    const session = state.session;                 // a session that ends after Start over is ignored
     if (state.listening || state.speaking) return;
     // the voice is still speaking: the microphone waits, but only for a few seconds (some phones keep the flag on)
     if (SYN && SYN.speaking && state.speakWaits < 10) { state.speakWaits += 1; return scheduleListen(300); }
@@ -242,6 +243,7 @@
     };
     rec.onerror = (e) => { error = e.error; };
     rec.onend = () => {
+      if (session !== state.session) return;       // this session belongs to before Start over
       clearTimeout(silence); clearTimeout(cap);
       state.listening = false; state.micClosedAt = Date.now(); setMic();
       if (final) {
@@ -498,6 +500,7 @@
     state.noSpeech = 0; state.lastSpeech = null; state.numberSince = 0; state.speakWaits = 0;
     state.listening = false; state.speaking = false; state.heard = '';
     clearTimeout(listenTimer);
+    state.session = (state.session || 0) + 1;      // microphone sessions from before this point are ignored
     const pa = document.getElementById('printArea'); if (pa) pa.innerHTML = '';   // the previous person's answers are removed
     const farewell = state.lang;                                  // the thank-you is said in the language in use
     state.lang = 'en';                                            // the start page is shown in English

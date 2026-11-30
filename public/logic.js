@@ -171,7 +171,9 @@
     return options.filter((o) => o.syn.some((s) => {
       const ns = normalize(s, { collapse: true });
       if (!ns) return false;
-      return isAscii(ns) ? padded.includes(' ' + ns + ' ') : n.includes(ns);
+      if (isAscii(ns)) return padded.includes(' ' + ns + ' ');
+      // Hindi and Telugu words: the recogniser may or may not put a space inside them ("एस सी" / "एससी")
+      return n.includes(ns) || n.replace(/ /g, '').includes(ns.replace(/ /g, ''));
     })).map((o) => o.id);
   }
   // near misses (one typo away) -> up to 3 ids, best first

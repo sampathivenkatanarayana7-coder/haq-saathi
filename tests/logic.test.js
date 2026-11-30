@@ -156,3 +156,13 @@ test('confirmation: "not correct" is a no, not a yes', () => {
   for (const t of ['yes', 'correct', 'haan', 'sahi hai', 'ok']) assert.strictEqual(L.isYes(t), true, t);
   for (const t of ['no', 'go back', 'galat hai']) assert.strictEqual(L.isNo(t), true, t);
 });
+test('category: Hindi words match with or without a space (SC, ST, BC, OC)', () => {
+  const D = require('../public/data.js');
+  const opts = D.STEPS.find((x) => x.id === 'category').options;
+  const cases = { 'एससी': 'sc', 'एस सी': 'sc', 'SC': 'sc', 'एसटी': 'st', 'एस टी': 'st', 'बीसी': 'bc', 'बी सी': 'bc',
+    'ओसी': 'oc', 'सामान्य': 'oc', 'अनुसूचित जाति': 'sc', 'अनुसूचित जनजाति': 'st', 'पिछड़ा वर्ग': 'bc' };
+  Object.keys(cases).forEach((t) => {
+    assert.deepStrictEqual(L.matchOptions(t, opts), [cases[t]], '"' + t + '" should be ' + cases[t]);
+  });
+});
+

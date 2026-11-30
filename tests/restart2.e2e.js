@@ -25,11 +25,13 @@ const FAKE = `window.__spoken=[]; const fake={speaking:false,cancel(){},resume()
   await type('9848012345'); await type('yes'); await type('234567890123'); await type('yes');
   await type('123456'); await type('yes'); await type('123456789012'); await type('yes');
   await p.waitForTimeout(2000);
-  await p.click('[data-act=restart]'); await p.waitForTimeout(2500);
+  await p.click('[data-act=restart]');
+  await p.waitForFunction(() => document.querySelector('#screen').textContent.includes('Find your course'), null, { timeout: 15000 });
   const afterRestart = await p.textContent('#screen');
   assert.ok(!afterRestart.includes('I did not hear anything'), 'no leftover message after Start over');
   assert.ok(afterRestart.includes('Find your course'), 'the start page is shown');
-  await p.click('[data-act=start]'); await p.waitForTimeout(3000);
+  await p.click('[data-act=start]');
+  await p.waitForFunction(() => document.querySelector('#screen').textContent.includes('Which language do you prefer'), null, { timeout: 15000 });
   const second = await p.textContent('#screen');
   assert.ok(second.includes('Which language do you prefer'), 'the language question is shown again as text');
   assert.ok(!second.includes('I did not hear anything'), 'no leftover message on the second start');
